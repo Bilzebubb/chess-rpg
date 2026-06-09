@@ -1,0 +1,66 @@
+export type PieceType =
+  | "pawn"
+  | "knight"
+  | "bishop"
+  | "rook"
+  | "queen"
+  | "king";
+export type PlayerColor = "white" | "black";
+export type BuffType = "invincible"; // Untuk Fortress dan Blessing
+export type SkillTargetType = "instant" | "enemy" | "ally" | "empty";
+export type GameStatus =
+  | "playing"
+  | "checkmate"
+  | "stalemate"
+  | "timeout"
+  | "draw";
+
+export interface Buff {
+  type: BuffType;
+  duration: number; // Berkurang setiap turn
+}
+
+export interface Piece {
+  id: string;
+  type: PieceType;
+  color: PlayerColor;
+  hasMoved: boolean;
+  cooldown: number; // 0 berarti skill siap
+  buffs: Buff[];
+}
+
+export interface SkillDef {
+  name: string;
+  cost: number;
+  cooldown: number;
+  targetType: SkillTargetType;
+  description: string;
+}
+
+export interface Position {
+  row: number;
+  col: number;
+}
+
+export interface PlayerState {
+  energy: number;
+  skillUsedThisTurn: boolean;
+}
+
+export interface LogEntry {
+  id: string;
+  message: string;
+  turn: number;
+}
+
+export interface LastMove {
+  piece: Piece;
+  start: Position;
+  end: Position;
+}
+
+export interface PromotionState {
+  row: number;
+  col: number;
+  color: PlayerColor;
+}
