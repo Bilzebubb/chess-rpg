@@ -13,9 +13,31 @@ const figtree = Figtree({
   subsets: ["latin"],
 });
 
+const description = "Catur dengan skill RPG: main berdua, lawan Bot, atau online.";
+
+// URL absolut untuk gambar pratinjau link. Di Vercel diambil otomatis dari domain produksi;
+// di hosting lain isi SITE_URL (mis. https://chess-rpg.contoh.com) saat build.
+const siteUrl =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:3000");
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Chess RPG",
-  description: "Catur dengan skill RPG: main berdua, lawan Bot, atau online.",
+  description,
+  openGraph: {
+    title: "Chess RPG",
+    description,
+    type: "website",
+    locale: "id_ID",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Chess RPG",
+    description,
+  },
 };
 
 export const viewport: Viewport = {

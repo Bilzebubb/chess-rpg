@@ -47,15 +47,17 @@ export const PieceIcon = ({
   type,
   color,
   className = "",
+  size,
 }: {
   type: PieceType;
   color: PlayerColor;
   className?: string;
+  size?: number; // ukuran tetap dalam px (dipakai gambar Open Graph, yang tidak membaca className)
 }) => {
   const fill = color === "white" ? "#FFF8EA" : "#1A0F0A";
   const ink = color === "white" ? "#2B1810" : "#E6C58E";
   return (
-    <svg viewBox="0 0 45 45" className={className} aria-hidden focusable="false">
+    <svg viewBox="0 0 45 45" width={size} height={size} className={className} aria-hidden focusable="false">
       <g fill={fill} stroke={ink} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round">
         {SHAPES[type].map((d) => (
           <path key={d} d={d} />

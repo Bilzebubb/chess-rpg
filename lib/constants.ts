@@ -79,22 +79,3 @@ export const SKILLS: Record<PieceType, SkillDef> = {
     description: "1 bidak teman (bukan raja) kebal selama 1 giliran lawan. Hilang jika bidak itu bergerak.",
   },
 };
-
-export const PIECE_UNICODE: Record<PlayerColor, Record<PieceType, string>> = {
-  white: {
-    king: "♔",
-    queen: "♕",
-    rook: "♖",
-    bishop: "♗",
-    knight: "♘",
-    pawn: "♙",
-  },
-  black: {
-    king: "♚",
-    queen: "♛",
-    rook: "♜",
-    bishop: "♝",
-    knight: "♞",
-    pawn: "♟",
-  },
-};
