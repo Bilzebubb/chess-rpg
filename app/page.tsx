@@ -15,6 +15,9 @@ export default function Home() {
   const g = useChessEngine();
   const selectedPiece = g.selectedPos ? g.board[g.selectedPos.row][g.selectedPos.col] : null;
   const playing = g.gameStatus === "playing";
+  // Sudut pandang: online, warnamu selalu di bawah. Berdua/Bot: Putih di bawah.
+  const bottom: PlayerColor = g.mode === "online" ? g.myColor : "white";
+  const top: PlayerColor = bottom === "white" ? "black" : "white";
   const resultRef = useRef<HTMLDivElement>(null);
 
   // Ponsel: hasil laga bisa berada di atas layar; gulirkan ke sana saat laga selesai
@@ -78,7 +81,7 @@ export default function Home() {
 
         {/* Papan dan dua belahan pemain: Hitam di atas, Putih di bawah */}
         <div className="lg:col-start-1 lg:row-start-1 lg:row-span-4 flex flex-col items-center gap-2.5 w-full">
-          <PlayerEnergy color="black" energy={g.players.black.energy} time={g.timers.black} active={playing && g.turn === "black"} tag={tag("black")} />
+          <PlayerEnergy color={top} energy={g.players[top].energy} time={g.timers[top]} active={playing && g.turn === top} tag={tag(top)} />
 
           <div className="relative w-full flex justify-center">
             <ChessBoard
@@ -90,6 +93,7 @@ export default function Home() {
               turn={g.turn}
               promotionState={g.promotionState}
               canPromote={g.isMyTurn}
+              flipped={bottom === "black"}
               onSquareClick={g.handleSquareClick}
               onSelectPromotion={g.resolvePromotion}
             />
@@ -120,7 +124,7 @@ export default function Home() {
             )}
           </div>
 
-          <PlayerEnergy color="white" energy={g.players.white.energy} time={g.timers.white} active={playing && g.turn === "white"} tag={tag("white")} />
+          <PlayerEnergy color={bottom} energy={g.players[bottom].energy} time={g.timers[bottom]} active={playing && g.turn === bottom} tag={tag(bottom)} />
         </div>
 
         <div className="lg:col-start-2 lg:row-start-2">

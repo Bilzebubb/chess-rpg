@@ -92,11 +92,15 @@ export const useChessEngine = () => {
 
   // Handler pesan jaringan selalu memakai state terbaru (diisi di effect di bawah)
   const netRef = useRef<(m: NetMessage) => void>(() => {});
+  const hostColorRef = useRef<PlayerColor>("white"); // warna pilihan pembuat room
   const online = useOnlineMatch(
     (m) => netRef.current(m),
-    (isHost) => {
+    (isHost, send) => {
       setMode("online");
-      setMyColor(isHost ? "white" : "black");
+      if (isHost) {
+        setMyColor(hostColorRef.current);
+        send({ t: "hello", guestColor: other(hostColorRef.current) });
+      } else setMyColor("black"); // sementara, sampai pesan "hello" dari tuan rumah tiba
       initGame();
       setScreen("game");
     },
@@ -304,6 +308,7 @@ export const useChessEngine = () => {
       else if (m.t === "resign") resignGame(true);
       else if (m.t === "draw") offerDraw(true);
       else if (m.t === "restart") restartGame(true);
+      else if (m.t === "hello" && (m.guestColor === "white" || m.guestColor === "black")) setMyColor(m.guestColor);
     };
   });
 
@@ -425,7 +430,13 @@ export const useChessEngine = () => {
     canResume: mode !== "online" && turnCount > 1 && gameStatus === "playing",
     myColor,
     isMyTurn,
-    online,
+    online: {
+      ...online,
+      host: (color: PlayerColor) => {
+        hostColorRef.current = color;
+        online.host();
+      },
+    },
     board,
     turn,
     turnCount,

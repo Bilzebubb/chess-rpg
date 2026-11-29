@@ -24,7 +24,7 @@ Aturan keseimbangan: skill penghancur hanya bisa mengenai **bidak kecil** (pion,
 
 ## Mode online
 
-Online berjalan peer-to-peer (WebRTC) lewat server publik gratis [PeerJS](https://peerjs.com/), yang hanya dipakai untuk mempertemukan kedua pemain. Pembuat room bermain sebagai Putih. Di sebagian jaringan (misalnya seluler atau kantor yang ketat) koneksi bisa gagal karena tidak ada server TURN.
+Online berjalan peer-to-peer (WebRTC) lewat server publik gratis [PeerJS](https://peerjs.com/), yang hanya dipakai untuk mempertemukan kedua pemain. Pembuat room memilih warnanya (Putih, Hitam, atau Acak), dan teman yang bergabung mendapat warna sebaliknya. Papan selalu ditampilkan dari sisimu: bidakmu di bawah. Di sebagian jaringan (misalnya seluler atau kantor yang ketat) koneksi bisa gagal karena tidak ada server TURN.
 
 ## Pengembangan
 

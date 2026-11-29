@@ -11,6 +11,7 @@ interface ChessBoardProps {
   turn: PlayerColor;
   promotionState: PromotionState | null;
   canPromote: boolean; // false saat lawan online yang memilih promosi
+  flipped: boolean; // true: Hitam di bawah (pemain online yang memegang Hitam)
   onSquareClick: (row: number, col: number) => void;
   onSelectPromotion: (type: "queen" | "rook" | "knight" | "bishop") => void;
 }
@@ -25,24 +26,28 @@ export const ChessBoard = ({
   turn,
   promotionState,
   canPromote,
+  flipped,
   onSquareClick,
   onSelectPromotion,
 }: ChessBoardProps) => {
   const has = (list: Position[], r: number, c: number) => list.some((m) => m.row === r && m.col === c);
+  // Indeks baris/kolom papan dalam urutan tampil; data papan sendiri tidak pernah dibalik
+  const order = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
 
   return (
     <div className="w-full max-w-[min(100%,44rem)] bg-teak frame-carved p-2 sm:p-3">
       <div className="grid grid-cols-[1rem_1fr] grid-rows-[1fr_1rem] gap-1">
         {/* Koordinat 8–1 di sisi kiri bingkai */}
         <div className="grid grid-rows-8 text-[0.7rem] font-bold text-prada" aria-hidden>
-          {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
+          {order.map((r) => 8 - r).map((n) => (
             <span key={n} className="flex items-center justify-center">{n}</span>
           ))}
         </div>
 
         <div className="relative grid grid-cols-8 grid-rows-8 aspect-square border-2 border-bronze">
-          {board.map((row, r) =>
-            row.map((piece, c) => {
+          {order.map((r) =>
+            order.map((c) => {
+              const piece = board[r][c];
               const isDark = (r + c) % 2 === 1;
               const isSelected = selectedPos?.row === r && selectedPos?.col === c;
               const invincible = piece?.buffs.some((b) => b.type === "invincible");
@@ -123,7 +128,7 @@ export const ChessBoard = ({
         <span aria-hidden />
         {/* Koordinat a–h di bawah bingkai */}
         <div className="grid grid-cols-8 text-[0.7rem] font-bold text-prada" aria-hidden>
-          {FILES.split("").map((f) => (
+          {order.map((c) => FILES[c]).map((f) => (
             <span key={f} className="flex items-center justify-center">{f}</span>
           ))}
         </div>

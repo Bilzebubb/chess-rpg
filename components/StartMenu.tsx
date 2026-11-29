@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Users, Bot, Wifi, ChevronLeft, Play } from "lucide-react";
 import type { GameMode } from "@/hooks/useChessEngine";
 import type { OnlineStatus } from "@/hooks/useOnlineMatch";
+import type { PlayerColor } from "@/types";
 import { PieceIcon } from "./PieceIcon";
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
     status: OnlineStatus;
     code: string | null;
     error: string | null;
-    host: () => void;
+    host: (color: PlayerColor) => void;
     join: (code: string) => void;
     leave: () => void;
   };
@@ -22,7 +23,7 @@ interface Props {
 const MODES: { id: GameMode; label: string; note: string; Icon: typeof Users }[] = [
   { id: "local", label: "Berdua", note: "Dua pemain bergantian di perangkat ini.", Icon: Users },
   { id: "bot", label: "Lawan Bot", note: "Kamu Putih, Bot memegang Hitam.", Icon: Bot },
-  { id: "online", label: "Online", note: "Main dengan teman lewat kode room.", Icon: Wifi },
+  { id: "online", label: "Online", note: "Main dengan teman lewat kode room, pilih warnamu.", Icon: Wifi },
 ];
 
 const modeBtn =
@@ -31,6 +32,15 @@ const modeBtn =
 export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }: Props) => {
   const [showOnline, setShowOnline] = useState(false);
   const [joinCode, setJoinCode] = useState("");
+  const [colorChoice, setColorChoice] = useState<PlayerColor | "random">("white");
+  const [hostColor, setHostColor] = useState<PlayerColor>("white");
+
+  const createRoom = () => {
+    // Acak diundi di sini, agar kode room langsung bisa menyebut warnamu
+    const c = colorChoice === "random" ? (Math.random() < 0.5 ? "white" : "black") : colorChoice;
+    setHostColor(c);
+    online.host(c);
+  };
 
   const backFromOnline = () => {
     if (online.status !== "idle") online.leave();
@@ -89,7 +99,10 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
                   <>
                     <p className="text-ivory-2">Bagikan kode ini ke temanmu, lalu tunggu dia bergabung.</p>
                     <p className="mt-2 font-bold text-4xl text-prada-pale tracking-[0.25em] tabular-nums select-all">{online.code}</p>
-                    <p className="mt-2 text-sm text-ivory-2">Kamu akan bermain sebagai Putih.</p>
+                    <p className="mt-2 text-sm text-ivory-2">
+                      Kamu bermain sebagai <strong className="text-ivory">{hostColor === "white" ? "Putih" : "Hitam"}</strong>
+                      {colorChoice === "random" && " (hasil undian)"}.
+                    </p>
                   </>
                 ) : (
                   <p className="text-ivory-2">Membuat room...</p>
@@ -99,10 +112,42 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
               <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">Menghubungkan ke room...</p>
             ) : (
               <>
-                <button type="button" onClick={online.host} className="w-full min-h-12 bg-prada hover:bg-prada-2 font-bold text-teak">
+                <fieldset>
+                  <legend className="text-sm font-semibold text-ivory-2 mb-2">Warnamu di room baru</legend>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { v: "white", label: "Putih" },
+                        { v: "black", label: "Hitam" },
+                        { v: "random", label: "Acak" },
+                      ] as const
+                    ).map(({ v, label }) => (
+                      <label
+                        key={v}
+                        className={`min-h-12 flex items-center justify-center gap-2 border-2 cursor-pointer font-bold has-focus-visible:outline-3 has-focus-visible:outline-prada-pale ${
+                          colorChoice === v ? "bg-rancak border-prada text-ivory" : "bg-teak border-teak-3 text-ivory-2 hover:border-bronze"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="host-color"
+                          value={v}
+                          checked={colorChoice === v}
+                          onChange={() => setColorChoice(v)}
+                          className="sr-only"
+                        />
+                        {v !== "random" && (
+                          <span aria-hidden className={`size-3.5 rounded-full border-2 border-prada ${v === "white" ? "bg-ivory" : "bg-ebony"}`} />
+                        )}
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <button type="button" onClick={createRoom} className="w-full min-h-12 bg-prada hover:bg-prada-2 font-bold text-teak">
                   Buat Room
                 </button>
-                <p className="text-center text-sm text-ivory-2">atau gabung ke room teman</p>
+                <p className="text-center text-sm text-ivory-2">atau gabung ke room teman (warnamu mengikuti pilihan pembuat room)</p>
                 <form
                   className="flex gap-2"
                   onSubmit={(e) => {

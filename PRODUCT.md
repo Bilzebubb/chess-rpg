@@ -28,7 +28,7 @@ The skill layer sits on top of the full standard rules: legal-move checking, che
 
 - Skills (energy cost / cooldown) were rebalanced by the user on 2026-11-29. They change only when the user asks, never as a side effect of design work: Pawn Charge 2/3, Knight Leap Strike 4/5, Bishop Holy Beam 4/5 (max 3 squares), Rook Fortress 4/5, Queen Royal Fury 7/8, King Blessing 3/5. Max energy is 10 and each side starts with 3.
 - Balance rules: skills that destroy pieces (Leap Strike, Holy Beam, Royal Fury) can only hit minor pieces (pawn, knight, bishop). The only buff is `invincible`. An invincible piece can't be captured or targeted by a skill, and it loses its immunity as soon as it moves. Blessing can't target the King.
-- Modes: two players on one device, against a bot (the bot plays black), and online (peer-to-peer WebRTC through PeerJS's free public server, with a 6-character room code).
+- Modes: two players on one device, against a bot (the bot plays black), and online (peer-to-peer WebRTC through PeerJS's free public server, with a 6-character room code; the room creator picks white, black or random, and each online player sees the board from their own side).
 - Online play must stay free: no paid server, and no server running on the developer's laptop. The app builds to a static site and can be hosted on a free static host.
 - Skills can't destroy a king. A skill that leaves your own king in check isn't allowed.
 - Open: the visual form of the pieces. They are currently Unicode glyphs and can be replaced with custom art.

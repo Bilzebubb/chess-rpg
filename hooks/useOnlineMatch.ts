@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DataConnection, Peer as PeerType } from "peerjs";
 import { Action, PromotionType } from "@/utils/actions";
+import type { PlayerColor } from "@/types";
 
 export type NetMessage =
   | Action
+  | { t: "hello"; guestColor: PlayerColor } // dikirim tuan rumah saat tersambung: warna untuk tamu
   | { t: "promo"; type: PromotionType }
   | { t: "resign" }
   | { t: "draw" }
@@ -16,7 +18,10 @@ const makeCode = () =>
   Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
 
 // Online lewat WebRTC peer-to-peer. Server PeerJS publik (gratis) hanya dipakai untuk saling menemukan.
-export const useOnlineMatch = (onMessage: (msg: NetMessage) => void, onConnected: (isHost: boolean) => void) => {
+export const useOnlineMatch = (
+  onMessage: (msg: NetMessage) => void,
+  onConnected: (isHost: boolean, send: (msg: NetMessage) => void) => void,
+) => {
   const [status, setStatus] = useState<OnlineStatus>("idle");
   const [code, setCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +51,7 @@ export const useOnlineMatch = (onMessage: (msg: NetMessage) => void, onConnected
     conn.on("open", () => {
       setStatus("connected");
       setError(null);
-      handlers.current.onConnected(isHost);
+      handlers.current.onConnected(isHost, (msg) => conn.send(msg));
     });
     conn.on("data", (data) => handlers.current.onMessage(data as NetMessage));
     conn.on("close", () => fail("Lawan terputus."));
