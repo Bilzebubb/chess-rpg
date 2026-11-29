@@ -1,112 +1,133 @@
 import { Piece, Position, PlayerColor, PromotionState } from "@/types";
-import { PIECE_UNICODE } from "@/lib/constants";
+import { PieceIcon } from "./PieceIcon";
+import { PIECE_NAME_ID } from "@/utils/actions";
 
 interface ChessBoardProps {
   board: (Piece | null)[][];
   selectedPos: Position | null;
   validMoves: Position[];
+  skillTargets: Position[];
   isCheck: boolean;
   turn: PlayerColor;
-  promotionState: PromotionState | null; // Prop Baru
+  promotionState: PromotionState | null;
+  canPromote: boolean; // false saat lawan online yang memilih promosi
   onSquareClick: (row: number, col: number) => void;
-  onSelectPromotion: (type: "queen" | "rook" | "knight" | "bishop") => void; // Fungsi Baru
+  onSelectPromotion: (type: "queen" | "rook" | "knight" | "bishop") => void;
 }
 
+const FILES = "abcdefgh";
 export const ChessBoard = ({
   board,
   selectedPos,
   validMoves,
+  skillTargets,
   isCheck,
   turn,
   promotionState,
+  canPromote,
   onSquareClick,
   onSelectPromotion,
 }: ChessBoardProps) => {
+  const has = (list: Position[], r: number, c: number) => list.some((m) => m.row === r && m.col === c);
+
   return (
-    <div className="grid grid-cols-8 grid-rows-8 border-4 border-slate-700/50 rounded-xl overflow-hidden shadow-[0_0_30px_rgba(0,0,0,0.5)] backdrop-blur-sm relative">
-      {isCheck && (
-        <div className="absolute inset-0 border-4 border-red-500/50 pointer-events-none z-30 animate-pulse" />
-      )}
-
-      {/* MENU MODAL PROMOSI PION */}
-      {promotionState && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/80 backdrop-blur-md">
-          <div className="bg-slate-800 p-6 rounded-2xl border border-slate-600 text-center shadow-2xl">
-            <h3 className="text-white font-bold mb-4">Pilih Promosi Pion</h3>
-            <div className="flex gap-4">
-              {(["queen", "knight", "rook", "bishop"] as const).map((type) => (
-                <button
-                  key={type}
-                  onClick={() => onSelectPromotion(type)}
-                  className="w-16 h-16 bg-slate-700 hover:bg-blue-600 rounded-xl text-4xl flex items-center justify-center transition-colors shadow-lg hover:-translate-y-1"
-                >
-                  <span
-                    className={
-                      promotionState.color === "white"
-                        ? "text-white"
-                        : "text-zinc-900 drop-shadow-[0_2px_2px_rgba(255,255,255,0.4)]"
-                    }
-                  >
-                    {PIECE_UNICODE[promotionState.color][type]}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+    <div className="w-full max-w-[min(100%,44rem)] bg-teak frame-carved p-2 sm:p-3">
+      <div className="grid grid-cols-[1rem_1fr] grid-rows-[1fr_1rem] gap-1">
+        {/* Koordinat 8–1 di sisi kiri bingkai */}
+        <div className="grid grid-rows-8 text-[0.7rem] font-bold text-prada" aria-hidden>
+          {[8, 7, 6, 5, 4, 3, 2, 1].map((n) => (
+            <span key={n} className="flex items-center justify-center">{n}</span>
+          ))}
         </div>
-      )}
 
-      {/* ... [Render kotak papan catur persis sama seperti sebelumnya] ... */}
-      {board.map((row, rowIndex) =>
-        row.map((piece, colIndex) => {
-          const isDarkSquare = (rowIndex + colIndex) % 2 === 1;
-          const isSelected =
-            selectedPos?.row === rowIndex && selectedPos?.col === colIndex;
-          const hasInvincibleBuff = piece?.buffs.some(
-            (b) => b.type === "invincible",
-          );
-          const isTargetMove = validMoves.some(
-            (m) => m.row === rowIndex && m.col === colIndex,
-          );
-          const isKingInDanger =
-            isCheck && piece?.type === "king" && piece.color === turn;
+        <div className="relative grid grid-cols-8 grid-rows-8 aspect-square border-2 border-bronze">
+          {board.map((row, r) =>
+            row.map((piece, c) => {
+              const isDark = (r + c) % 2 === 1;
+              const isSelected = selectedPos?.row === r && selectedPos?.col === c;
+              const invincible = piece?.buffs.some((b) => b.type === "invincible");
+              const isMove = has(validMoves, r, c);
+              const isSkillTarget = has(skillTargets, r, c);
+              const kingInDanger = isCheck && piece?.type === "king" && piece.color === turn;
 
-          return (
-            <div
-              key={`${rowIndex}-${colIndex}`}
-              onClick={() => onSquareClick(rowIndex, colIndex)}
-              className={`
-                w-12 h-12 sm:w-16 sm:h-16 md:w-20 md:h-20 flex items-center justify-center relative cursor-pointer
-                transition-all duration-200 
-                ${isDarkSquare ? "bg-zinc-800" : "bg-slate-200"}
-                ${isSelected ? "ring-4 ring-blue-500 ring-inset bg-blue-500/30" : "hover:brightness-110"}
-                ${hasInvincibleBuff ? "ring-4 ring-yellow-400 ring-inset shadow-[0_0_15px_rgba(250,204,21,0.6)] z-10" : ""}
-                ${isKingInDanger ? "bg-red-500/50 shadow-[inset_0_0_20px_rgba(239,68,68,0.8)]" : ""}
-              `}
-            >
-              {isTargetMove && (
-                <div
-                  className={`absolute z-20 rounded-full ${piece ? "w-full h-full border-4 border-rose-500/50" : "w-4 h-4 bg-emerald-400/60"}`}
-                />
-              )}
-              {piece && (
-                <div className="relative w-full h-full flex items-center justify-center animate-in fade-in zoom-in duration-300 z-10">
-                  <span
-                    className={`text-4xl sm:text-5xl md:text-6xl select-none ${piece.color === "white" ? "text-white drop-shadow-[0_3px_3px_rgba(0,0,0,0.8)]" : "text-zinc-950 drop-shadow-[0_2px_2px_rgba(255,255,255,0.4)]"}`}
-                  >
-                    {PIECE_UNICODE[piece.color][piece.type]}
-                  </span>
-                  {piece.cooldown > 0 && (
-                    <div className="absolute top-1 right-1 bg-rose-600 text-white text-[10px] w-4 h-4 flex items-center justify-center rounded-full font-bold shadow-md z-20">
-                      {piece.cooldown}
-                    </div>
+              return (
+                <button
+                  type="button"
+                  key={`${r}-${c}`}
+                  onClick={() => onSquareClick(r, c)}
+                  aria-label={`${FILES[c]}${8 - r}${piece ? `, ${PIECE_NAME_ID[piece.type].toLowerCase()} ${piece.color === "white" ? "putih" : "hitam"}` : ""}${invincible ? ", kebal" : ""}${isMove || isSkillTarget ? ", bisa dituju" : ""}`}
+                  aria-pressed={isSelected}
+                  className={`relative flex items-center justify-center aspect-square cursor-pointer focus-visible:z-30 focus-visible:outline-offset-[-3px]
+                    ${kingInDanger ? "bg-danger" : isDark ? "bg-sq-dark" : "bg-sq-light"}
+                    ${isSelected ? "shadow-[inset_0_0_0_4px_var(--color-prada-pale)]" : "hover:brightness-110"}`}
+                >
+                  {/* Kebal: bingkai emas ganda */}
+                  {invincible && (
+                    <span aria-hidden className="absolute inset-1 border-2 border-prada-pale outline-2 outline-offset-2 outline-prada" />
                   )}
-                </div>
-              )}
+
+                  {piece && (
+                    <span key={piece.id + piece.type} className="piece-land relative z-10 size-full flex items-center justify-center">
+                      <PieceIcon type={piece.type} color={piece.color} className="size-[86%] drop-shadow-[0_2px_1.5px_rgb(26_15_10/0.45)]" />
+                    </span>
+                  )}
+
+                  {/* Cooldown: takik perunggu berisi sisa turn */}
+                  {piece && piece.cooldown > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute top-0 right-0 z-20 min-w-[1.1rem] px-0.5 bg-teak text-prada-pale text-[0.7rem] font-bold tabular-nums leading-[1.1rem] text-center border-b-2 border-l-2 border-bronze"
+                    >
+                      {piece.cooldown}
+                    </span>
+                  )}
+
+                  {isMove && !piece && <span aria-hidden className="absolute z-20 size-[28%] rounded-full bg-prada shadow-[0_1px_2px_rgb(26_15_10/0.5)]" />}
+                  {isMove && piece && (
+                    <span aria-hidden className="absolute inset-[5%] z-20 rounded-full border-[5px] border-prada" />
+                  )}
+                  {isSkillTarget && (
+                    <span aria-hidden className="absolute inset-[18%] z-20 rounded-full border-[3px] border-dashed border-rancak-2 bg-prada-pale/25" />
+                  )}
+                </button>
+              );
+            }),
+          )}
+
+          {promotionState && (
+            <div className="absolute inset-0 z-40 flex items-center justify-center bg-pendopo/80">
+              <div role="dialog" aria-label="Promosi pion" className="bg-teak-2 frame-carved p-4 sm:p-6 text-center">
+                <h3 className="font-display text-2xl text-ivory mb-4">
+                  {canPromote ? "Pion naik pangkat menjadi..." : "Lawan sedang memilih promosi..."}
+                </h3>
+                {canPromote && (
+                  <div className="flex gap-2 sm:gap-3">
+                    {(["queen", "rook", "bishop", "knight"] as const).map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => onSelectPromotion(type)}
+                        className="flex flex-col items-center gap-1 w-16 sm:w-20 py-2 bg-sq-light hover:bg-prada-pale border-2 border-bronze"
+                      >
+                        <PieceIcon type={type} color={promotionState.color} className="size-12" />
+                        <span className="text-xs font-bold text-teak">{PIECE_NAME_ID[type]}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          );
-        }),
-      )}
+          )}
+        </div>
+
+        <span aria-hidden />
+        {/* Koordinat a–h di bawah bingkai */}
+        <div className="grid grid-cols-8 text-[0.7rem] font-bold text-prada" aria-hidden>
+          {FILES.split("").map((f) => (
+            <span key={f} className="flex items-center justify-center">{f}</span>
+          ))}
+        </div>
+      </div>
     </div>
   );
 };

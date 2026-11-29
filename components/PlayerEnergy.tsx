@@ -1,57 +1,79 @@
 import { MAX_ENERGY } from "@/lib/constants";
-import { Zap, Clock } from "lucide-react";
+import type { PlayerColor } from "@/types";
 
 interface Props {
-  color: "white" | "black";
+  color: PlayerColor;
   energy: number;
-  time: number; // Prop Timer baru
+  time: number;
+  active: boolean;
+  tag?: string; // mis. "Kamu", "Bot", "Lawan"
 }
 
-export const PlayerEnergy = ({ color, energy, time }: Props) => {
-  // Format MM:SS
-  const formatTime = (secs: number) => {
-    const m = Math.floor(secs / 60)
-      .toString()
-      .padStart(2, "0");
-    const s = (secs % 60).toString().padStart(2, "0");
-    return `${m}:${s}`;
-  };
+const formatTime = (secs: number) =>
+  `${Math.floor(secs / 60).toString().padStart(2, "0")}:${(secs % 60).toString().padStart(2, "0")}`;
 
-  const isLowTime = time <= 60; // Merah jika sisa 1 menit
+export const PlayerEnergy = ({ color, energy, time, active, tag }: Props) => {
+  const isLowTime = time <= 60;
+  const name = color === "white" ? "Putih" : "Hitam";
+
+  const kettles = (
+    <div
+      className="flex-1 grid grid-cols-10 gap-1.5 w-full sm:max-w-80"
+      role="meter"
+      aria-label="Energi"
+      aria-valuemin={0}
+      aria-valuemax={MAX_ENERGY}
+      aria-valuenow={energy}
+      aria-valuetext={`${energy} dari ${MAX_ENERGY} energi`}
+    >
+      {Array.from({ length: MAX_ENERGY }, (_, i) => (
+        <span
+          key={i}
+          className="pencon"
+          data-lit={i < energy}
+          // pencon padam berurutan dari kanan saat energi dipakai
+          style={{ transitionDelay: i < energy ? "0ms" : `${(MAX_ENERGY - 1 - i) * 45}ms` }}
+        />
+      ))}
+    </div>
+  );
 
   return (
-    <div className="flex flex-col gap-3 p-4 rounded-2xl bg-slate-800/40 border border-slate-600/50 backdrop-blur-sm shadow-lg w-full max-w-2xl">
-      <div className="flex justify-between items-center">
-        <span className="text-sm font-bold uppercase tracking-widest text-slate-300 flex items-center gap-2">
-          {color === "white" ? "⚪ Putih" : "⚫ Hitam"}
+    <section
+      aria-label={`Pemain ${name}${active ? ", sedang jalan" : ""}`}
+      className={`relative w-full frame-carved px-3 sm:px-4 py-2.5 ${active ? "bg-rancak-2 outline-[3px] outline-offset-2 outline-ivory" : "bg-rancak"}`}
+    >
+      {/* Dipasang ulang tiap kali giliran berpindah ke pemain ini: riak gong */}
+      {active && (
+        <span className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden>
+          <span className="gong-ripple left-4 top-1/2 -mt-6" />
         </span>
+      )}
 
-        {/* UI TIMER JAM CATUR */}
+      <div className="relative flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 shrink-0 sm:w-32">
+          <span
+            aria-hidden
+            className={`size-4 shrink-0 rounded-full border-2 border-prada ${color === "white" ? "bg-ivory" : "bg-ebony"}`}
+          />
+          <div>
+            <p className="font-display text-xl sm:text-2xl leading-none text-ivory">{name}</p>
+            <p className="text-xs text-ivory-2 mt-1 h-4">{active ? "Sedang jalan" : tag}</p>
+          </div>
+        </div>
+
+        <div className="hidden sm:flex flex-1">{kettles}</div>
+
         <div
-          className={`flex items-center gap-2 font-mono font-black text-xl bg-slate-900/60 px-4 py-1 rounded-lg border ${isLowTime ? "border-rose-500 text-rose-500 animate-pulse" : "border-slate-600/50 text-slate-200"}`}
+          className={`ml-auto shrink-0 font-bold text-xl sm:text-2xl tabular-nums px-2.5 py-1 border-2 bg-teak ${isLowTime ? "border-danger text-danger" : "border-bronze text-ivory"}`}
+          aria-label={`Sisa waktu ${formatTime(time)}`}
         >
-          <Clock size={16} /> {formatTime(time)}
+          {formatTime(time)}
         </div>
       </div>
 
-      {/* UI Energy tetap */}
-      <div className="flex justify-between items-center">
-        <span className="font-mono font-bold text-blue-400 flex items-center gap-1 text-xs">
-          {energy}/{MAX_ENERGY} <Zap size={12} />
-        </span>
-        <div className="flex gap-1 h-2 w-[80%]">
-          {Array.from({ length: MAX_ENERGY }).map((_, i) => (
-            <div
-              key={i}
-              className={`flex-1 rounded-full transition-all duration-300 ${
-                i < energy
-                  ? "bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.8)]"
-                  : "bg-slate-700/50"
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
+      {/* Ponsel: deretan bonang di barisnya sendiri agar tiap pencon tetap besar */}
+      <div className="relative flex sm:hidden mt-2">{kettles}</div>
+    </section>
   );
 };

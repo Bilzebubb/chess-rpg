@@ -1,12 +1,20 @@
 import { useCallback } from "react";
 
-// Tipe disesuaikan dengan mekanik Skill Chess
-type SoundType = "move" | "capture" | "skill" | "error" | "buff";
+import type { SoundType } from "@/utils/actions";
+
+// Nama file di /public/sounds untuk tiap jenis suara
+const FILES: Record<SoundType, string> = {
+  move: "move",
+  capture: "attack",
+  skill: "skill",
+  error: "error",
+  buff: "levelup",
+};
 
 export const useSound = () => {
   const playSound = useCallback((type: SoundType) => {
     try {
-      let fileName: string = type;
+      let fileName = FILES[type];
 
       // Logika variasi suara langkah (Sangat bagus!)
       if (type === "move") {

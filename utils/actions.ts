@@ -1,0 +1,185 @@
+import { Piece, Position, PlayerColor, LastMove, PieceType } from "@/types";
+import { SKILLS } from "@/lib/constants";
+import { isMinorPiece, validateSkillTarget } from "./skillValidation";
+import { getStrictValidMoves, isKingInCheck } from "./chessLogic";
+
+export type BoardState = (Piece | null)[][];
+export type SoundType = "move" | "capture" | "skill" | "error" | "buff";
+export type PromotionType = "queen" | "rook" | "bishop" | "knight";
+
+export type Action =
+  | { t: "move"; from: Position; to: Position; promo?: PromotionType }
+  | { t: "skill"; from: Position; target?: Position; promo?: PromotionType };
+
+export interface ActionResult {
+  board: BoardState;
+  logs: string[];
+  sound: SoundType;
+  lastMove: LastMove | null;
+  energyCost: number;
+  promotion: Position | null; // pion menunggu pilihan promosi
+}
+
+// Durasi dihitung termasuk turn sendiri (buff berkurang di akhir turn pemiliknya)
+const FORTRESS_DURATION = 3; // kebal 2 turn lawan
+const BLESSING_DURATION = 2; // kebal 1 turn lawan
+
+export const isInvincible = (p: Piece | null) =>
+  !!p?.buffs.some((b) => b.type === "invincible");
+
+export const colorName = (c: PlayerColor) => (c === "white" ? "Putih" : "Hitam");
+export const PIECE_NAME_ID: Record<PieceType, string> = {
+  pawn: "Pion",
+  knight: "Kuda",
+  bishop: "Gajah",
+  rook: "Benteng",
+  queen: "Ratu",
+  king: "Raja",
+};
+const formatName = (color: PlayerColor, type: PieceType) =>
+  `${PIECE_NAME_ID[type]} ${colorName(color)}`;
+
+const promote = (board: BoardState, pos: Position, promo?: PromotionType) => {
+  const pawn = board[pos.row][pos.col];
+  if (!pawn || pawn.type !== "pawn" || (pos.row !== 0 && pos.row !== 7))
+    return null;
+  if (!promo) return pos;
+  board[pos.row][pos.col] = { ...pawn, type: promo };
+  return null;
+};
+
+/** Validasi + terapkan aksi. Mengembalikan null jika aksi tidak sah. */
+export const applyAction = (
+  board: BoardState,
+  action: Action,
+  turn: PlayerColor,
+  energy: number,
+  lastMove: LastMove | null,
+): ActionResult | null => {
+  const { from } = action;
+  const attacker = board[from.row]?.[from.col];
+  if (!attacker || attacker.color !== turn) return null;
+  const newBoard = board.map((r) => [...r]);
+  const logs: string[] = [];
+
+  if (action.t === "move") {
+    const { to } = action;
+    if (!getStrictValidMoves(board, from, lastMove).some((m) => m.row === to.row && m.col === to.col))
+      return null;
+    const target = newBoard[to.row][to.col];
+    let sound: SoundType = "move";
+    let log = `${formatName(attacker.color, attacker.type)} bergerak.`;
+
+    if (attacker.type === "pawn" && to.col !== from.col && !target) {
+      newBoard[from.row][to.col] = null;
+      log = `En Passant! Pion ${colorName(turn)} memakan pion lawan!`;
+      sound = "capture";
+    } else if (attacker.type === "king" && Math.abs(to.col - from.col) === 2) {
+      const kingside = to.col > from.col;
+      const rookFrom = kingside ? 7 : 0;
+      newBoard[to.row][kingside ? to.col - 1 : to.col + 1] = {
+        ...newBoard[to.row][rookFrom]!,
+        hasMoved: true,
+      };
+      newBoard[to.row][rookFrom] = null;
+      log = `Raja ${colorName(turn)} melakukan Rokade!`;
+      sound = "buff";
+    } else if (target) {
+      log = `${formatName(attacker.color, attacker.type)} memakan ${formatName(target.color, target.type)}!`;
+      sound = "capture";
+    }
+
+    // Kekebalan hilang begitu bidak bergerak, agar bidak kebal tidak bisa menyerbu tanpa risiko
+    if (isInvincible(attacker)) log += " (kekebalan hilang)";
+    newBoard[to.row][to.col] = {
+      ...attacker,
+      hasMoved: true,
+      buffs: attacker.buffs.filter((b) => b.type !== "invincible"),
+    };
+    newBoard[from.row][from.col] = null;
+    logs.push(log);
+    return {
+      board: newBoard,
+      logs,
+      sound,
+      lastMove: { piece: attacker, start: from, end: to },
+      energyCost: 0,
+      promotion: promote(newBoard, to, action.promo),
+    };
+  }
+
+  // SKILL
+  const skill = SKILLS[attacker.type];
+  if (attacker.cooldown > 0 || energy < skill.cost) return null;
+  const self: Piece = { ...attacker, cooldown: skill.cooldown, buffs: [...attacker.buffs] };
+  let sound: SoundType = "skill";
+  let promotion: Position | null = null;
+
+  if (skill.targetType === "instant") {
+    if (attacker.type === "rook") {
+      self.buffs.push({ type: "invincible", duration: FORTRESS_DURATION });
+      logs.push(`Fortress! Benteng ${colorName(turn)} kebal 2 giliran lawan.`);
+      sound = "buff";
+    } else {
+      let hits = 0;
+      for (let dr = -1; dr <= 1; dr++)
+        for (let dc = -1; dc <= 1; dc++) {
+          const r = from.row + dr, c = from.col + dc;
+          const t = newBoard[r]?.[c];
+          if ((dr || dc) && t && t.color !== turn && isMinorPiece(t) && !isInvincible(t)) {
+            newBoard[r][c] = null;
+            hits++;
+          }
+        }
+      logs.push(`Royal Fury! Menghancurkan ${hits} bidak kecil musuh.`);
+    }
+    newBoard[from.row][from.col] = self;
+  } else {
+    const to = action.target;
+    if (!to || !validateSkillTarget(board, from, to, attacker)) return null;
+    const target = newBoard[to.row][to.col];
+    if (attacker.type === "pawn") {
+      newBoard[to.row][to.col] = {
+        ...self,
+        hasMoved: true,
+        buffs: self.buffs.filter((b) => b.type !== "invincible"),
+      };
+      newBoard[from.row][from.col] = null;
+      logs.push(`Charge! Pion maju 2 kotak.`);
+      sound = "move";
+      promotion = promote(newBoard, to, action.promo);
+    } else if (attacker.type === "king") {
+      newBoard[to.row][to.col] = {
+        ...target!,
+        buffs: [...target!.buffs, { type: "invincible", duration: BLESSING_DURATION }],
+      };
+      newBoard[from.row][from.col] = self;
+      logs.push(`Blessing! ${formatName(target!.color, target!.type)} diberkati kekebalan.`);
+      sound = "buff";
+    } else {
+      newBoard[to.row][to.col] = null;
+      logs.push(`${skill.name} menghancurkan ${formatName(target!.color, target!.type)}!`);
+      sound = "capture";
+      newBoard[from.row][from.col] = self;
+    }
+  }
+
+  // Skill tidak boleh membiarkan Raja sendiri dalam skak
+  if (isKingInCheck(newBoard, turn, null)) return null;
+  return { board: newBoard, logs, sound, lastMove: null, energyCost: skill.cost, promotion };
+};
+
+export const hasAnyLegalMove = (
+  board: BoardState,
+  color: PlayerColor,
+  lastMove: LastMove | null,
+) => {
+  for (let r = 0; r < 8; r++)
+    for (let c = 0; c < 8; c++)
+      if (
+        board[r][c]?.color === color &&
+        getStrictValidMoves(board, { row: r, col: c }, lastMove).length > 0
+      )
+        return true;
+  return false;
+};

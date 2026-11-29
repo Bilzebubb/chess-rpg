@@ -13,6 +13,7 @@ export type GameStatus =
   | "checkmate"
   | "stalemate"
   | "timeout"
+  | "resign"
   | "draw";
 
 export interface Buff {

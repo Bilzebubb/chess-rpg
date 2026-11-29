@@ -1,0 +1,103 @@
+// Self-check aturan inti. Jalankan: npx tsx scripts/selfcheck.ts
+import assert from "node:assert/strict";
+import { Piece, PieceType, PlayerColor } from "@/types";
+import { applyAction, BoardState } from "@/utils/actions";
+import { getStrictValidMoves } from "@/utils/chessLogic";
+import { chooseBotAction } from "@/utils/bot";
+import { getInitialBoard } from "@/lib/constants";
+
+const empty = (): BoardState => Array.from({ length: 8 }, () => Array(8).fill(null));
+const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Piece => ({
+  id: Math.random().toString(),
+  type,
+  color,
+  hasMoved: true,
+  cooldown: 0,
+  buffs: [],
+  ...extra,
+});
+
+// 1. Leap Strike tidak boleh menghancurkan Raja
+{
+  const b = empty();
+  b[7][4] = pc("king", "white");
+  b[4][4] = pc("knight", "white");
+  b[2][5] = pc("king", "black");
+  assert.equal(applyAction(b, { t: "skill", from: { row: 4, col: 4 }, target: { row: 2, col: 5 } }, "white", 10, null), null);
+}
+
+// 2. Bidak kebal tidak bisa dimakan gerakan biasa
+{
+  const b = empty();
+  b[7][0] = pc("king", "white");
+  b[0][7] = pc("king", "black");
+  b[4][4] = pc("rook", "white");
+  b[4][7] = pc("knight", "black", { buffs: [{ type: "invincible", duration: 1 }] });
+  assert.ok(!getStrictValidMoves(b, { row: 4, col: 4 }).some((m) => m.row === 4 && m.col === 7));
+}
+
+// 3. Skill yang membiarkan Raja sendiri skak ditolak (pion terpaku diagonal di-Charge)
+{
+  const b2 = empty();
+  b2[7][4] = pc("king", "white");
+  b2[6][5] = pc("pawn", "white");
+  b2[4][7] = pc("bishop", "black");
+  b2[0][0] = pc("king", "black");
+  assert.equal(applyAction(b2, { t: "skill", from: { row: 6, col: 5 }, target: { row: 4, col: 5 } }, "white", 10, null), null);
+}
+
+// 4. Bot memilih aksi sah dari posisi awal
+{
+  const b = getInitialBoard() as BoardState;
+  const a = chooseBotAction(b, "black", 3, null);
+  assert.ok(a);
+  assert.ok(applyAction(b, a, "black", 3, null));
+}
+
+// 5. Bot memakan ratu yang tidak dijaga
+{
+  const b = empty();
+  b[0][4] = pc("king", "black");
+  b[7][4] = pc("king", "white");
+  b[3][3] = pc("rook", "black");
+  b[3][6] = pc("queen", "white");
+  const a = chooseBotAction(b, "black", 0, null);
+  assert.deepEqual(a && a.t === "move" && a.to, { row: 3, col: 6 });
+}
+
+// 6. Skill penghancur tidak bisa mengenai Ratu, dan Holy Beam maks 3 kotak
+{
+  const b = empty();
+  b[7][1] = pc("king", "white");
+  b[0][7] = pc("king", "black");
+  b[4][4] = pc("knight", "white");
+  b[2][5] = pc("queen", "black");
+  b[2][3] = pc("bishop", "black");
+  assert.equal(applyAction(b, { t: "skill", from: { row: 4, col: 4 }, target: { row: 2, col: 5 } }, "white", 10, null), null);
+  assert.ok(applyAction(b, { t: "skill", from: { row: 4, col: 4 }, target: { row: 2, col: 3 } }, "white", 10, null));
+
+  const near = empty();
+  near[7][0] = pc("king", "white");
+  near[0][0] = pc("king", "black");
+  near[7][2] = pc("bishop", "white");
+  near[4][5] = pc("pawn", "black"); // 3 kotak
+  assert.ok(applyAction(near, { t: "skill", from: { row: 7, col: 2 }, target: { row: 4, col: 5 } }, "white", 10, null));
+  const far = empty();
+  far[7][0] = pc("king", "white");
+  far[0][0] = pc("king", "black");
+  far[7][2] = pc("bishop", "white");
+  far[3][6] = pc("pawn", "black"); // 4 kotak
+  assert.equal(applyAction(far, { t: "skill", from: { row: 7, col: 2 }, target: { row: 3, col: 6 } }, "white", 10, null), null);
+}
+
+// 7. Kekebalan hilang saat bidak bergerak
+{
+  const b = empty();
+  b[7][0] = pc("king", "white");
+  b[0][7] = pc("king", "black");
+  b[4][4] = pc("rook", "white", { buffs: [{ type: "invincible", duration: 3 }] });
+  const res = applyAction(b, { t: "move", from: { row: 4, col: 4 }, to: { row: 4, col: 0 } }, "white", 0, null);
+  assert.equal(res!.board[4][0]!.buffs.length, 0);
+}
+
+console.log("selfcheck OK");

@@ -1,0 +1,496 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T12:00:00Z",
+  "title": "Design System: Chess RPG",
+  "extensions": {
+    "colorMeta": {
+      "pendopo": {
+        "role": "neutral",
+        "displayName": "Pendopo Floor",
+        "canonical": "#1e110b",
+        "tonalRamp": [
+          "#0f0805",
+          "#1e110b",
+          "#33211a",
+          "#4c372c",
+          "#6a5447",
+          "#8f7a6d",
+          "#bcaca2",
+          "#e9e0da"
+        ]
+      },
+      "teak": {
+        "role": "neutral",
+        "displayName": "Dark Teak",
+        "canonical": "#2b1810",
+        "tonalRamp": [
+          "#140a06",
+          "#2b1810",
+          "#3f2a20",
+          "#5a4235",
+          "#7a6152",
+          "#9e8676",
+          "#c6b3a6",
+          "#eee4dc"
+        ]
+      },
+      "teak-2": {
+        "role": "neutral",
+        "displayName": "Teak Panel",
+        "canonical": "#3a2418",
+        "tonalRamp": [
+          "#170d07",
+          "#2b1810",
+          "#3a2418",
+          "#55392a",
+          "#765645",
+          "#9b7d6a",
+          "#c4ab9b",
+          "#ede1d8"
+        ]
+      },
+      "teak-3": {
+        "role": "neutral",
+        "displayName": "Dull Teak",
+        "canonical": "#4a3022",
+        "tonalRamp": [
+          "#1a0f09",
+          "#2f1d14",
+          "#4a3022",
+          "#664837",
+          "#866651",
+          "#a88a74",
+          "#ccb6a5",
+          "#f0e4da"
+        ]
+      },
+      "rancak": {
+        "role": "secondary",
+        "displayName": "Rancakan Cinnabar",
+        "canonical": "#7a1c12",
+        "tonalRamp": [
+          "#2a0804",
+          "#4f110a",
+          "#7a1c12",
+          "#922417",
+          "#b5493a",
+          "#d07c6f",
+          "#e8b3aa",
+          "#f8e4e0"
+        ]
+      },
+      "rancak-2": {
+        "role": "secondary",
+        "displayName": "Lit Cinnabar",
+        "canonical": "#922417",
+        "tonalRamp": [
+          "#2a0804",
+          "#5a140c",
+          "#7a1c12",
+          "#922417",
+          "#b5493a",
+          "#d07c6f",
+          "#e8b3aa",
+          "#f8e4e0"
+        ]
+      },
+      "prada": {
+        "role": "primary",
+        "displayName": "Prada Gold",
+        "canonical": "#c99a2e",
+        "tonalRamp": [
+          "#3a2a08",
+          "#5f4612",
+          "#7a5320",
+          "#9c6b30",
+          "#c99a2e",
+          "#e2b850",
+          "#f3d68a",
+          "#fbf0cf"
+        ]
+      },
+      "prada-2": {
+        "role": "primary",
+        "displayName": "Bright Prada",
+        "canonical": "#e2b850",
+        "tonalRamp": [
+          "#3a2a08",
+          "#5f4612",
+          "#8a6a1e",
+          "#c99a2e",
+          "#e2b850",
+          "#ecc96f",
+          "#f3d68a",
+          "#fbf0cf"
+        ]
+      },
+      "prada-pale": {
+        "role": "primary",
+        "displayName": "Pale Prada",
+        "canonical": "#f3d68a",
+        "tonalRamp": [
+          "#3a2a08",
+          "#5f4612",
+          "#8a6a1e",
+          "#c99a2e",
+          "#e2b850",
+          "#f3d68a",
+          "#fbe7b0",
+          "#fdf6e2"
+        ]
+      },
+      "bronze": {
+        "role": "tertiary",
+        "displayName": "Forged Bronze",
+        "canonical": "#9c6b30",
+        "tonalRamp": [
+          "#2a1a08",
+          "#4a3013",
+          "#6e4a20",
+          "#9c6b30",
+          "#b98a4f",
+          "#d1ab7a",
+          "#e6cfaf",
+          "#f7eee2"
+        ]
+      },
+      "ivory": {
+        "role": "neutral",
+        "displayName": "Ivory",
+        "canonical": "#f1e6cf",
+        "tonalRamp": [
+          "#3d3626",
+          "#5e5440",
+          "#857a62",
+          "#ada38a",
+          "#d8c7a8",
+          "#f1e6cf",
+          "#f8f1e2",
+          "#fdfaf3"
+        ]
+      },
+      "ivory-2": {
+        "role": "neutral",
+        "displayName": "Aged Ivory",
+        "canonical": "#d8c7a8",
+        "tonalRamp": [
+          "#3d3626",
+          "#5e5440",
+          "#857a62",
+          "#ada38a",
+          "#d8c7a8",
+          "#e8dcc4",
+          "#f1e6cf",
+          "#fbf6ec"
+        ]
+      },
+      "ebony": {
+        "role": "neutral",
+        "displayName": "Ebony",
+        "canonical": "#1a0f0a",
+        "tonalRamp": [
+          "#0d0705",
+          "#1a0f0a",
+          "#2f231d",
+          "#4a3d36",
+          "#6a5d56",
+          "#928680",
+          "#bfb6b1",
+          "#ebe6e3"
+        ]
+      },
+      "piece-ivory": {
+        "role": "neutral",
+        "displayName": "Piece Ivory",
+        "canonical": "#fff8ea",
+        "tonalRamp": [
+          "#403a2c",
+          "#625a47",
+          "#8a8169",
+          "#b4ab92",
+          "#dbd2bb",
+          "#f1e6cf",
+          "#fff8ea",
+          "#fffdf8"
+        ]
+      },
+      "sq-light": {
+        "role": "neutral",
+        "displayName": "Jackfruit Square",
+        "canonical": "#e6c58e",
+        "tonalRamp": [
+          "#3d2c10",
+          "#61481f",
+          "#8a6a36",
+          "#b59457",
+          "#e6c58e",
+          "#efd6ab",
+          "#f6e6c9",
+          "#fcf5e8"
+        ]
+      },
+      "sq-dark": {
+        "role": "neutral",
+        "displayName": "Teak Square",
+        "canonical": "#8a5a33",
+        "tonalRamp": [
+          "#26170b",
+          "#452a16",
+          "#663f23",
+          "#8a5a33",
+          "#a97b54",
+          "#c69e7c",
+          "#e0c6af",
+          "#f5ebe2"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Alarm Cinnabar",
+        "canonical": "#e0563f",
+        "tonalRamp": [
+          "#3d1108",
+          "#6b2012",
+          "#9e3220",
+          "#c4442f",
+          "#e0563f",
+          "#eb8473",
+          "#f4b5aa",
+          "#fce6e2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "End-of-match result title only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Turn bar title and selected skill name."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Player names, panel headings, app name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Skill description at every size (1rem), capped at 60ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, table cells, log entries, captions."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Clocks, energy, cooldown; tabular figures."
+      },
+      "coordinate": {
+        "displayName": "Coordinate",
+        "purpose": "a-h / 1-8 in prada on the board frame; also the cooldown notch numeral."
+      }
+    },
+    "shadows": [
+      {
+        "name": "carved-frame",
+        "value": "inset 0 0 0 3px #2b1810, inset 0 0 0 4px rgb(201 154 46 / 0.45)",
+        "purpose": "With a 2px prada border: the carved double frame on board, player bars, turn bar, dialogs."
+      },
+      {
+        "name": "piece-contact",
+        "value": "drop-shadow(0 2px 1.5px rgb(26 15 10 / 0.45))",
+        "purpose": "Filter under pieces on squares."
+      },
+      {
+        "name": "dot-contact",
+        "value": "0 1px 2px rgb(26 15 10 / 0.5)",
+        "purpose": "Legal-move dot."
+      },
+      {
+        "name": "kettle-lit",
+        "value": "0 2px 4px rgb(0 0 0 / 0.45)",
+        "purpose": "Lit pencon kettle."
+      },
+      {
+        "name": "selected-ring",
+        "value": "inset 0 0 0 4px #f3d68a",
+        "purpose": "Selected square ring."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-pendopo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Expo-out easing for kettles, gong ripple and piece landing."
+      },
+      {
+        "name": "kettle-dim",
+        "value": "0.4s, staggered 45ms from the right",
+        "purpose": "Spent kettles going dark in sequence on a cast."
+      },
+      {
+        "name": "gong-ripple",
+        "value": "1.1s, scale 0.4 to 5, opacity 0.7 to 0",
+        "purpose": "Turn change on the active player's bar."
+      },
+      {
+        "name": "piece-land",
+        "value": "0.28s, from translateY(-6%) scale(1.06)",
+        "purpose": "Piece settling on a square."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "all animations and transitions off",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one gold action per panel (Gunakan Skill, Main lagi, Buat Room).",
+      "html": "<button class=\"ds-btn-primary\">Gunakan Serbuan</button>",
+      "css": ".ds-btn-primary { min-height: 48px; width: 100%; padding: 0 20px; background: #c99a2e; color: #2b1810; font-family: Figtree, system-ui, sans-serif; font-weight: 700; font-size: 1rem; letter-spacing: 0.025em; border: none; border-radius: 0; cursor: pointer; } .ds-btn-primary:hover { background: #e2b850; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 3px solid #f3d68a; outline-offset: 2px; } .ds-btn-primary:disabled { background: #4a3022; color: #d8c7a8; cursor: not-allowed; transform: none; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Teak action with line icon (Undo, Seri, Menyerah).",
+      "html": "<button class=\"ds-btn-secondary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/></svg>Undo</button>",
+      "css": ".ds-btn-secondary { min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; background: #2b1810; color: #f1e6cf; border: 2px solid #4a3022; border-radius: 0; font-family: Figtree, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer; } .ds-btn-secondary:hover { border-color: #9c6b30; } .ds-btn-secondary:focus-visible { outline: 3px solid #f3d68a; outline-offset: 2px; } .ds-btn-secondary:disabled { color: rgb(216 199 168 / 0.6); border-color: #4a3022; cursor: not-allowed; }"
+    },
+    {
+      "name": "Cinnabar Button",
+      "kind": "button",
+      "refersTo": "button-cinnabar",
+      "description": "Lacquered red action with gold border (Gabung).",
+      "html": "<button class=\"ds-btn-cinnabar\">Gabung</button>",
+      "css": ".ds-btn-cinnabar { min-height: 44px; padding: 0 16px; background: #7a1c12; color: #f1e6cf; border: 2px solid #c99a2e; border-radius: 0; font-family: Figtree, system-ui, sans-serif; font-weight: 700; cursor: pointer; } .ds-btn-cinnabar:hover { background: #922417; } .ds-btn-cinnabar:focus-visible { outline: 3px solid #f3d68a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Mode Toggle",
+      "kind": "nav",
+      "refersTo": "mode-toggle",
+      "description": "Three-segment mode switch; active segment is cinnabar with a gold border.",
+      "html": "<div class=\"ds-modes\" role=\"group\"><button class=\"ds-mode\" aria-pressed=\"true\">Berdua</button><button class=\"ds-mode\" aria-pressed=\"false\">Lawan Bot</button><button class=\"ds-mode\" aria-pressed=\"false\">Online</button></div>",
+      "css": ".ds-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; background: #3a2418; border: 2px solid #9c6b30; } .ds-mode { min-height: 44px; background: #2b1810; color: #d8c7a8; border: 2px solid #4a3022; border-radius: 0; font-family: Figtree, system-ui, sans-serif; font-size: 0.875rem; font-weight: 700; cursor: pointer; transition: color 0.15s, border-color 0.15s, background-color 0.15s; } .ds-mode:hover { border-color: #9c6b30; color: #f1e6cf; } .ds-mode[aria-pressed=\"true\"] { background: #7a1c12; border-color: #c99a2e; color: #f1e6cf; } .ds-mode:focus-visible { outline: 3px solid #f3d68a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Room Code Input",
+      "kind": "input",
+      "refersTo": "input-code",
+      "description": "Teak field with tracked bold code; border goes gold on focus.",
+      "html": "<input class=\"ds-input-code\" placeholder=\"Kode room\" maxlength=\"6\" />",
+      "css": ".ds-input-code { min-height: 44px; padding: 0 12px; background: #2b1810; color: #f1e6cf; border: 2px solid #4a3022; border-radius: 0; font-family: Figtree, system-ui, sans-serif; font-weight: 700; letter-spacing: 0.2em; } .ds-input-code::placeholder { color: rgb(216 199 168 / 0.7); letter-spacing: normal; font-weight: 400; } .ds-input-code:focus { border-color: #c99a2e; } .ds-input-code:focus-visible { outline: 3px solid #f3d68a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Wood Panel",
+      "kind": "card",
+      "refersTo": "panel-wood",
+      "description": "Teak panel with bronze border and Marcellus heading (skill panel, start menu).",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-panel-title\">Daftar Skill</h2><p class=\"ds-panel-body\">Pilih bidakmu untuk melihat dan memakai skill-nya.</p></section>",
+      "css": ".ds-panel { background: #3a2418; border: 2px solid #9c6b30; padding: 20px; color: #f1e6cf; } .ds-panel-title { margin: 0; font-family: Marcellus, serif; font-weight: 400; font-size: 1.5rem; color: #f3d68a; } .ds-panel-body { margin: 4px 0 0; font-family: Figtree, system-ui, sans-serif; font-size: 0.875rem; color: #d8c7a8; }"
+    },
+    {
+      "name": "Player Bar",
+      "kind": "custom",
+      "refersTo": "player-bar",
+      "description": "Cinnabar bar with carved frame, token, name, ten pencon kettles and clock. Active adds ivory outline.",
+      "html": "<section class=\"ds-bar ds-bar-active\"><span class=\"ds-token\"></span><span class=\"ds-name\">Putih</span><span class=\"ds-kettles\"><span class=\"ds-pencon ds-lit\"></span><span class=\"ds-pencon ds-lit\"></span><span class=\"ds-pencon ds-lit\"></span><span class=\"ds-pencon\"></span><span class=\"ds-pencon\"></span></span><span class=\"ds-clock\">09:42</span></section>",
+      "css": ".ds-bar { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: #7a1c12; color: #f1e6cf; border: 2px solid #c99a2e; box-shadow: inset 0 0 0 3px #2b1810, inset 0 0 0 4px rgb(201 154 46 / 0.45); } .ds-bar-active { background: #922417; outline: 3px solid #f1e6cf; outline-offset: 2px; } .ds-token { width: 16px; height: 16px; border-radius: 9999px; border: 2px solid #c99a2e; background: #f1e6cf; } .ds-name { font-family: Marcellus, serif; font-size: 1.5rem; line-height: 1; } .ds-kettles { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 160px; } .ds-pencon { aspect-ratio: 1; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; background: radial-gradient(circle at 40% 35%, #5a3a28, #4a3022 60%, #24150e); } .ds-pencon::after { content: \"\"; width: 34%; aspect-ratio: 1; border-radius: 9999px; background: #5a3a28; } .ds-lit { background: radial-gradient(circle at 40% 35%, #f3d68a, #c99a2e 45%, #7a5320); box-shadow: 0 2px 4px rgb(0 0 0 / 0.45); } .ds-lit::after { background: #fbe7b0; } .ds-clock { margin-left: auto; padding: 4px 10px; background: #2b1810; border: 2px solid #9c6b30; font-family: Figtree, system-ui, sans-serif; font-weight: 700; font-size: 1.5rem; font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Board Square States",
+      "kind": "custom",
+      "description": "State by form: selected inset ring, solid move dot, capture ring, cooldown notch.",
+      "html": "<div class=\"ds-squares\"><span class=\"ds-sq ds-light ds-selected\"></span><span class=\"ds-sq ds-dark\"><i class=\"ds-dot\"></i></span><span class=\"ds-sq ds-light\"><i class=\"ds-capture\"></i></span><span class=\"ds-sq ds-dark\"><b class=\"ds-notch\">3</b></span></div>",
+      "css": ".ds-squares { display: inline-grid; grid-template-columns: repeat(4, 64px); padding: 12px; background: #2b1810; border: 2px solid #c99a2e; box-shadow: inset 0 0 0 3px #2b1810, inset 0 0 0 4px rgb(201 154 46 / 0.45); } .ds-sq { position: relative; width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; } .ds-light { background: #e6c58e; } .ds-dark { background: #8a5a33; } .ds-selected { box-shadow: inset 0 0 0 4px #f3d68a; } .ds-dot { width: 28%; height: 28%; border-radius: 9999px; background: #c99a2e; box-shadow: 0 1px 2px rgb(26 15 10 / 0.5); } .ds-capture { position: absolute; inset: 5%; border-radius: 9999px; border: 5px solid #c99a2e; } .ds-notch { position: absolute; top: 0; right: 0; min-width: 1.1rem; padding: 0 2px; background: #2b1810; color: #f3d68a; font: 700 0.7rem/1.1rem Figtree, system-ui, sans-serif; text-align: center; border-bottom: 2px solid #9c6b30; border-left: 2px solid #9c6b30; }"
+    },
+    {
+      "name": "Check Badge",
+      "kind": "chip",
+      "refersTo": "badge-check",
+      "description": "Skak badge inline after the turn title: ebony on danger.",
+      "html": "<h2 class=\"ds-turn\">Giliran Putih<span class=\"ds-badge-check\">Skak</span></h2>",
+      "css": ".ds-turn { margin: 0; padding: 16px; background: #7a1c12; color: #f1e6cf; font-family: Marcellus, serif; font-weight: 400; font-size: 1.875rem; border: 2px solid #c99a2e; box-shadow: inset 0 0 0 3px #2b1810, inset 0 0 0 4px rgb(201 154 46 / 0.45); } .ds-badge-check { margin-left: 12px; vertical-align: middle; padding: 2px 8px; background: #e0563f; color: #1a0f0a; font-family: Figtree, system-ui, sans-serif; font-size: 0.875rem; font-weight: 700; border-radius: 0; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Rancakan Gamelan",
+    "overview": "The board sits at the centre of a gamelan pendopo. Every surface is lacquered teak; the player shells are the cinnabar red of a bonang rack (rancakan); carving lines, coordinates and the one primary action are gold leaf (prada); borders are forged bronze; text is ivory. Energy is not a bar but a row of ten bronze bonang kettles (pencon) that light up and go dark in sequence.\n\nThe world is dense and operational: one screen, two players, everything readable at a glance across a shared laptop or tablet. Depth comes from carved double frames and solid material contrast, never from translucency. Corners are square everywhere except the round things a gamelan actually has: kettles, gong ripples, the player token, legal-move dots. State is shown by form (rings, frames, notches, dashes), not by fading.\n\nThe world explicitly replaces a dark-slate, translucent-glass, blue-and-purple-gradient look. No glass, no glow, no neon gradients.",
+    "keyCharacteristics": [
+      "Lacquered teak ground with cinnabar player shells and gold-leaf carving lines.",
+      "Two inks only for the sides: ivory and ebony.",
+      "Square corners; round only for gamelan objects and move markers.",
+      "Double gold carved frame on the board, player bars, turn bar and dialogs.",
+      "Energy rendered as ten bronze pencon kettles that dim in sequence.",
+      "State by form, not fade."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Sides are ivory and ebony, nothing else. Pieces are piece-ivory with a teak outline or ebony with a jackfruit outline; the player token is a gold-ringed ivory or ebony disc.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Gold Button Rule",
+        "body": "Each panel or dialog holds at most one solid prada button. Everything else is a teak button with a bronze-on-hover border, or a cinnabar button.",
+        "section": "colors"
+      },
+      {
+        "name": "The Material Rule",
+        "body": "Every color is a material: wood, lacquer, gold leaf, bronze, ivory. No hue enters that does not name a pendopo material; danger is the only signal color.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inscription Rule",
+        "body": "Marcellus is only ever set at 400 weight and only for names and headings; it never sets buttons, numbers or body text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Counting Rule",
+        "body": "Every changing number (clock, move count, energy, cooldown, log turn) uses tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Source Order Rule",
+        "body": "Desktop moves things by grid placement (column and row start, row span), never by `order` or `display: contents`. What a screen reader or keyboard meets first is what a phone shows first.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Glass Rule",
+        "body": "No backdrop blur, no translucent panels, no outer glows. Shadows are small contact shadows under physical objects (pieces, dots, kettles) only.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do frame the board, player bars, turn bar and dialogs with the carved double frame (2px prada, inset teak, inset 45% prada line).",
+      "Do keep Black's bar above the board and White's below at every breakpoint.",
+      "Do keep DOM order equal to reading order; place desktop columns with grid column and row starts, not `order`.",
+      "Do show state by form: rings, dots, dashed rings, double frames, notches. Keep fades for disabled text only.",
+      "Do use one solid prada button per panel; the disabled state names the reason.",
+      "Do set every changing number in tabular Figtree.",
+      "Do keep pendopo motion physical and short (expo-out, cubic-bezier(0.16, 1, 0.3, 1)) and switch it all off under reduced motion."
+    ],
+    "donts": [
+      "Don't use glass, backdrop blur, translucent panels, outer glows or blue/purple gradients.",
+      "Don't round panels, buttons or inputs; rounding is for kettles, ripples, tokens and move markers.",
+      "Don't introduce a third ink for pieces or player tokens.",
+      "Don't set buttons, numbers or body copy in Marcellus.",
+      "Don't add hues that do not name a pendopo material; danger is the only signal color."
+    ]
+  }
+}

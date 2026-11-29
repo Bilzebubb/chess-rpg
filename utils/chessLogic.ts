@@ -183,13 +183,16 @@ export const getStrictValidMoves = (
       const end = { row: r, col: c };
       if (checkStandardChessMove(board, start, end, false, lastMove)) {
         const clonedBoard = board.map((row) => [...row]);
-        if (
+        const isEnPassant =
           piece.type === "pawn" &&
           end.col !== start.col &&
-          clonedBoard[end.row][end.col] === null
-        ) {
-          clonedBoard[start.row][end.col] = null;
-        }
+          clonedBoard[end.row][end.col] === null;
+        // Bidak kebal (Fortress/Blessing) tidak bisa dimakan
+        const captured = isEnPassant
+          ? clonedBoard[start.row][end.col]
+          : clonedBoard[end.row][end.col];
+        if (captured?.buffs.some((b) => b.type === "invincible")) continue;
+        if (isEnPassant) clonedBoard[start.row][end.col] = null;
         clonedBoard[end.row][end.col] = clonedBoard[start.row][start.col];
         clonedBoard[start.row][start.col] = null;
         if (!isKingInCheck(clonedBoard, piece.color, lastMove)) {
