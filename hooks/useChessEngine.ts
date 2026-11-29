@@ -93,18 +93,23 @@ export const useChessEngine = () => {
   // Handler pesan jaringan selalu memakai state terbaru (diisi di effect di bawah)
   const netRef = useRef<(m: NetMessage) => void>(() => {});
   const hostColorRef = useRef<PlayerColor>("white"); // warna pilihan pembuat room
+  const isHostRef = useRef(false);
   const online = useOnlineMatch(
     (m) => netRef.current(m),
+    // Jabat tangan: tamu kirim "ready" saat koneksinya terbuka, tuan rumah membalas "hello" berisi warna tamu.
+    // Keduanya baru masuk papan setelah warna pasti, jadi urutan event jaringan tidak bisa menimpa warna.
     (isHost, send) => {
-      setMode("online");
-      if (isHost) {
-        setMyColor(hostColorRef.current);
-        send({ t: "hello", guestColor: other(hostColorRef.current) });
-      } else setMyColor("black"); // sementara, sampai pesan "hello" dari tuan rumah tiba
-      initGame();
-      setScreen("game");
+      isHostRef.current = isHost;
+      if (!isHost) send({ t: "ready" });
     },
   );
+
+  const enterOnline = (color: PlayerColor) => {
+    setMode("online");
+    setMyColor(color);
+    initGame();
+    setScreen("game");
+  };
 
   // LOAD DARI LOCAL STORAGE
   useEffect(() => {
@@ -308,7 +313,11 @@ export const useChessEngine = () => {
       else if (m.t === "resign") resignGame(true);
       else if (m.t === "draw") offerDraw(true);
       else if (m.t === "restart") restartGame(true);
-      else if (m.t === "hello" && (m.guestColor === "white" || m.guestColor === "black")) setMyColor(m.guestColor);
+      else if (m.t === "ready" && isHostRef.current) {
+        enterOnline(hostColorRef.current);
+        online.send({ t: "hello", guestColor: other(hostColorRef.current) });
+      } else if (m.t === "hello" && !isHostRef.current && (m.guestColor === "white" || m.guestColor === "black"))
+        enterOnline(m.guestColor);
     };
   });
 

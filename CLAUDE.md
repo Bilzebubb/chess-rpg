@@ -17,7 +17,7 @@ Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4 (via `@tailwindcss/
 
 ## What it is
 
-Chess RPG: standard chess plus per-piece skills paid for with energy. Three modes: local hot-seat (`local`), vs bot (`bot`, the bot plays black), and online peer-to-peer (`online`; the host picks white, black or random, and sends the guest its colour in a `hello` message). In online play the board and player bars are drawn from your own side (your colour at the bottom, via `flipped` in `ChessBoard`); the board data itself is never flipped. UI text and code comments are in Indonesian; keep new user-facing strings in Indonesian. See PRODUCT.md for product constraints (skill costs and cooldowns are fixed).
+Chess RPG: standard chess plus per-piece skills paid for with energy. Three modes: local hot-seat (`local`), vs bot (`bot`, the bot plays black), and online peer-to-peer (`online`; the host picks white, black or random, handshake: the guest sends `ready` once its connection is open, the host replies `hello` with the guest's colour, and both enter the board only then; never set a provisional colour, a late event would overwrite it). In online play the board and player bars are drawn from your own side (your colour at the bottom, via `flipped` in `ChessBoard`); the board data itself is never flipped. UI text and code comments are in Indonesian; keep new user-facing strings in Indonesian. See PRODUCT.md for product constraints (skill costs and cooldowns are fixed).
 
 ## Architecture
 

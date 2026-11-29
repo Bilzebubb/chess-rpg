@@ -108,6 +108,8 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
                   <p className="text-ivory-2">Membuat room...</p>
                 )}
               </div>
+            ) : online.status === "connected" ? (
+              <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">Terhubung, menyiapkan laga...</p>
             ) : online.status === "connecting" ? (
               <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">Menghubungkan ke room...</p>
             ) : (

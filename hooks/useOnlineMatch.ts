@@ -5,7 +5,8 @@ import type { PlayerColor } from "@/types";
 
 export type NetMessage =
   | Action
-  | { t: "hello"; guestColor: PlayerColor } // dikirim tuan rumah saat tersambung: warna untuk tamu
+  | { t: "ready" } // tamu -> tuan rumah: koneksi tamu sudah siap menerima pesan
+  | { t: "hello"; guestColor: PlayerColor } // tuan rumah -> tamu, sebagai balasan "ready": warna untuk tamu
   | { t: "promo"; type: PromotionType }
   | { t: "resign" }
   | { t: "draw" }
