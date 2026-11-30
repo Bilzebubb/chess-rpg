@@ -9,8 +9,10 @@ export type NetMessage =
   | { t: "hello"; guestColor: PlayerColor } // tuan rumah -> tamu, sebagai balasan "ready": warna untuk tamu
   | { t: "promo"; type: PromotionType }
   | { t: "resign" }
-  | { t: "draw" }
-  | { t: "restart" };
+  | { t: "req"; kind: RequestKind } // ajakan yang perlu persetujuan lawan
+  | { t: "answer"; kind: RequestKind; ok: boolean };
+
+export type RequestKind = "draw" | "restart" | "undo";
 
 export type OnlineStatus = "idle" | "waiting" | "connecting" | "connected" | "error";
 

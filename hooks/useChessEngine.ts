@@ -22,9 +22,13 @@ import {
 } from "@/utils/actions";
 import { chooseBotAction } from "@/utils/bot";
 import { useSound } from "./useSound";
-import { NetMessage, useOnlineMatch } from "./useOnlineMatch";
+import { NetMessage, RequestKind, useOnlineMatch } from "./useOnlineMatch";
 
 export type GameMode = "local" | "bot" | "online";
+/** Jejak aksi terakhir untuk ditandai di papan; `moved` = bidak berpindah dari `from` ke `to` (dianimasikan). */
+export type Trail = { from: Position; to: Position | null; moved: boolean };
+export type PendingRequest = { kind: RequestKind; by: "me" | "them" };
+export const REQUEST_LABEL: Record<RequestKind, string> = { draw: "seri", restart: "main lagi", undo: "undo" };
 
 interface Snapshot {
   board: BoardState;
@@ -66,6 +70,9 @@ export const useChessEngine = () => {
   const [timers, setTimers] = useState({ white: INITIAL_TIME, black: INITIAL_TIME });
   const [promotionState, setPromotionState] = useState<PromotionState | null>(null);
   const [history, setHistory] = useState<Snapshot[]>([]);
+  const [trail, setTrail] = useState<Trail | null>(null);
+  const [request, setRequest] = useState<PendingRequest | null>(null); // ajakan online yang menunggu jawaban
+  const [viewIndex, setViewIndex] = useState<number | null>(null); // melihat riwayat posisi (online), null = posisi sekarang
 
   const { playSound } = useSound();
 
@@ -88,6 +95,9 @@ export const useChessEngine = () => {
     setTimers({ white: INITIAL_TIME, black: INITIAL_TIME });
     setPromotionState(null);
     setHistory([]);
+    setTrail(null);
+    setRequest(null);
+    setViewIndex(null);
   }, []);
 
   // Handler pesan jaringan selalu memakai state terbaru (diisi di effect di bawah)
@@ -258,6 +268,9 @@ export const useChessEngine = () => {
     res.logs.forEach(addLog);
     playSound(res.sound);
     setLastMove(res.lastMove);
+    const target = action.t === "move" ? action.to : (action.target ?? null);
+    const pieceMoved = action.t === "move" || board[action.from.row][action.from.col]?.type === "pawn"; // Charge memindah pion
+    setTrail({ from: action.from, to: target, moved: pieceMoved });
     if (res.energyCost)
       setPlayers((prev) => ({
         ...prev,
@@ -293,17 +306,77 @@ export const useChessEngine = () => {
     playSound("error");
   };
 
-  const offerDraw = (fromNetwork = false) => {
+  const offerDraw = () => {
+    if (mode === "online") return sendRequest("draw");
     if (gameStatus !== "playing") return;
-    if (mode === "online" && !fromNetwork) online.send({ t: "draw" });
     endGame("draw", null, `Permainan disepakati Seri!`);
     playSound("buff");
   };
 
-  const restartGame = (fromNetwork = false) => {
-    if (mode === "online" && !fromNetwork) online.send({ t: "restart" });
+  const restartGame = () => {
+    if (mode === "online") return sendRequest("restart");
     initGame();
     playSound("buff");
+  };
+
+  /** Kembalikan state ke snapshot ke-idx dan buang snapshot setelahnya. */
+  const restoreSnapshot = (idx: number) => {
+    const s = history[idx];
+    setBoard(s.board);
+    setTurn(s.turn);
+    setTurnCount(s.turnCount);
+    setPlayers(s.players);
+    setLogs(s.logs);
+    setLastMove(s.lastMove);
+    setGameStatus(s.gameStatus);
+    setWinner(s.winner ?? null);
+    setTimers(s.timers);
+    setHistory((prev) => prev.slice(0, idx));
+    setPromotionState(null);
+    setTrail(null);
+    setViewIndex(null);
+    clearSelection();
+    playSound("move");
+  };
+
+  // Indeks snapshot sebelum langkah terakhir pemain `color` (giliran dia lagi)
+  const undoIndexFor = (color: PlayerColor) => history.findLastIndex((s) => s.turn === color);
+
+  // AJAKAN ONLINE (seri, main lagi, undo): berlaku hanya jika lawan setuju.
+  // Selama ajakan menunggu, klik di papan dikunci agar kedua sisi tidak menyimpang.
+  const canRequest = (kind: RequestKind, requester: PlayerColor) =>
+    kind === "restart"
+      ? gameStatus !== "playing"
+      : gameStatus === "playing" && (kind === "draw" || undoIndexFor(requester) >= 0);
+
+  const applyAgreed = (kind: RequestKind, requester: PlayerColor) => {
+    if (kind === "draw") {
+      endGame("draw", null, `Permainan disepakati Seri!`);
+      playSound("buff");
+    } else if (kind === "restart") {
+      initGame();
+      playSound("buff");
+    } else {
+      restoreSnapshot(undoIndexFor(requester));
+      addLog(`Undo disetujui: ${colorName(requester)} mengulang langkahnya.`);
+    }
+  };
+
+  function sendRequest(kind: RequestKind) {
+    if (request) return;
+    if (!canRequest(kind, myColor)) return playSound("error");
+    clearSelection();
+    setRequest({ kind, by: "me" });
+    online.send({ t: "req", kind });
+    addLog(`Menunggu persetujuan lawan untuk ${REQUEST_LABEL[kind]}.`);
+  }
+
+  const answerRequest = (ok: boolean) => {
+    if (request?.by !== "them") return;
+    online.send({ t: "answer", kind: request.kind, ok });
+    setRequest(null);
+    if (ok) applyAgreed(request.kind, other(myColor));
+    else addLog(`Kamu menolak ajakan ${REQUEST_LABEL[request.kind]}.`);
   };
 
   useEffect(() => {
@@ -311,8 +384,18 @@ export const useChessEngine = () => {
       if (m.t === "move" || m.t === "skill") perform(m, true);
       else if (m.t === "promo") resolvePromotion(m.type, true);
       else if (m.t === "resign") resignGame(true);
-      else if (m.t === "draw") offerDraw(true);
-      else if (m.t === "restart") restartGame(true);
+      else if (m.t === "req") {
+        // Ajakan bertabrakan atau tidak sah: tolak otomatis
+        if (request || !canRequest(m.kind, other(myColor))) online.send({ t: "answer", kind: m.kind, ok: false });
+        else {
+          setRequest({ kind: m.kind, by: "them" });
+          playSound("buff");
+        }
+      } else if (m.t === "answer" && request?.by === "me" && request.kind === m.kind) {
+        setRequest(null);
+        if (m.ok) applyAgreed(m.kind, myColor);
+        else addLog(`Lawan menolak ajakan ${REQUEST_LABEL[m.kind]}.`);
+      }
       else if (m.t === "ready" && isHostRef.current) {
         enterOnline(hostColorRef.current);
         online.send({ t: "hello", guestColor: other(hostColorRef.current) });
@@ -360,24 +443,10 @@ export const useChessEngine = () => {
   }, [screen, mode, turn, gameStatus, promotionState, turnCount]);
 
   const undoMove = () => {
-    // Lawan bot: mundur sampai giliran pemain lagi. Online: tidak ada undo.
-    const idx =
-      mode === "bot" ? history.findLastIndex((s) => s.turn !== BOT_COLOR) : history.length - 1;
-    if (mode === "online" || idx < 0) return;
-    const s = history[idx];
-    setBoard(s.board);
-    setTurn(s.turn);
-    setTurnCount(s.turnCount);
-    setPlayers(s.players);
-    setLogs(s.logs);
-    setLastMove(s.lastMove);
-    setGameStatus(s.gameStatus);
-    setWinner(s.winner ?? null);
-    setTimers(s.timers);
-    setHistory((prev) => prev.slice(0, idx));
-    setPromotionState(null);
-    clearSelection();
-    playSound("move");
+    // Online: undo hanya lewat ajakan (requestUndo). Lawan bot: mundur sampai giliran pemain lagi.
+    if (mode === "online") return;
+    const idx = mode === "bot" ? undoIndexFor(other(BOT_COLOR)) : history.length - 1;
+    if (idx >= 0) restoreSnapshot(idx);
   };
 
   const skillTargets: Position[] = [];
@@ -397,7 +466,7 @@ export const useChessEngine = () => {
   };
 
   const handleSquareClick = (row: number, col: number) => {
-    if (gameStatus !== "playing" || promotionState || !isMyTurn) return;
+    if (gameStatus !== "playing" || promotionState || !isMyTurn || request || viewIndex !== null) return;
     const clicked = board[row][col];
 
     if (activeSkillMode && selectedPos) {
@@ -461,9 +530,18 @@ export const useChessEngine = () => {
     isCheck,
     gameStatus,
     winner,
-    restartGame: () => restartGame(),
+    restartGame,
     resignGame: () => resignGame(),
-    offerDraw: () => offerDraw(),
+    offerDraw,
+    trail,
+    request,
+    requestUndo: () => sendRequest("undo"),
+    answerRequest,
+    // Riwayat posisi (online): indeks 0..historyLength-1 = posisi sebelum tiap aksi
+    historyLength: history.length,
+    viewIndex,
+    viewHistory: (i: number | null) => setViewIndex(i === null || i >= history.length ? null : Math.max(0, i)),
+    viewedBoard: viewIndex !== null ? history[viewIndex].board : board,
     timers,
     promotionState,
     resolvePromotion: (t: PromotionType) => resolvePromotion(t),
