@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Users, Bot, Wifi, ChevronLeft, Play } from "lucide-react";
-import type { GameMode } from "@/hooks/useChessEngine";
+import { DEFAULT_TIME, type GameMode, type StartOptions } from "@/hooks/useChessEngine";
+import type { BotLevel } from "@/utils/bot";
+import { AudioToggles } from "./AudioToggles";
+import { HowToPlay } from "./HowToPlay";
 import type { OnlineStatus } from "@/hooks/useOnlineMatch";
 import type { PlayerColor } from "@/types";
 import { PieceIcon } from "./PieceIcon";
@@ -9,12 +12,12 @@ interface Props {
   canResume: boolean;
   resumeLabel: string;
   onResume: () => void;
-  onStart: (m: "local" | "bot") => void;
+  onStart: (m: "local" | "bot", opts: StartOptions) => void;
   online: {
     status: OnlineStatus;
     code: string | null;
     error: string | null;
-    host: (color: PlayerColor) => void;
+    host: (color: PlayerColor, time: number | null) => void;
     join: (code: string) => void;
     leave: () => void;
   };
@@ -22,24 +25,84 @@ interface Props {
 
 const MODES: { id: GameMode; label: string; note: string; Icon: typeof Users }[] = [
   { id: "local", label: "Berdua", note: "Dua pemain bergantian di perangkat ini.", Icon: Users },
-  { id: "bot", label: "Lawan Bot", note: "Kamu Putih, Bot memegang Hitam.", Icon: Bot },
+  { id: "bot", label: "Lawan Bot", note: "Pilih warnamu dan tingkat kesulitan bot.", Icon: Bot },
   { id: "online", label: "Online", note: "Main dengan teman lewat kode room, pilih warnamu.", Icon: Wifi },
 ];
+
+const TIME_OPTIONS = [
+  { v: "180", label: "3 menit" },
+  { v: "300", label: "5 menit" },
+  { v: String(DEFAULT_TIME), label: "10 menit" },
+  { v: "none", label: "Tanpa jam" },
+] as const;
+const COLOR_OPTIONS = [
+  { v: "white", label: "Putih" },
+  { v: "black", label: "Hitam" },
+  { v: "random", label: "Acak" },
+] as const;
+const LEVEL_OPTIONS = [
+  { v: "easy", label: "Mudah" },
+  { v: "normal", label: "Normal" },
+  { v: "hard", label: "Sulit" },
+] as const;
+
+const pickColor = (c: PlayerColor | "random"): PlayerColor =>
+  c === "random" ? (Math.random() < 0.5 ? "white" : "black") : c;
+
+/** Grup pilihan radio bergaya tombol. */
+const Choice = <T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { v: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) => (
+  <fieldset>
+    <legend className="text-sm font-semibold text-ivory-2 mb-2">{legend}</legend>
+    <div className={`grid gap-2 ${options.length === 4 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`}>
+      {options.map(({ v, label }) => (
+        <label
+          key={v}
+          className={`min-h-12 flex items-center justify-center gap-2 border-2 cursor-pointer font-bold text-center has-focus-visible:outline-3 has-focus-visible:outline-prada-pale ${
+            value === v ? "bg-rancak border-prada text-ivory" : "bg-teak border-teak-3 text-ivory-2 hover:border-bronze"
+          }`}
+        >
+          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="sr-only" />
+          {(v === "white" || v === "black") && (
+            <span aria-hidden className={`size-3.5 rounded-full border-2 border-prada ${v === "white" ? "bg-ivory" : "bg-ebony"}`} />
+          )}
+          {label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
 
 const modeBtn =
   "w-full min-h-16 flex items-center gap-4 px-4 py-3 text-left border-2 border-teak-3 bg-teak hover:border-prada hover:bg-teak-3/60";
 
 export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }: Props) => {
   const [showOnline, setShowOnline] = useState(false);
+  const [setup, setSetup] = useState<"local" | "bot" | null>(null);
+  const [timeChoice, setTimeChoice] = useState<(typeof TIME_OPTIONS)[number]["v"]>(String(DEFAULT_TIME) as "600");
+  const [botColor, setBotColor] = useState<PlayerColor | "random">("white");
+  const [level, setLevel] = useState<BotLevel>("normal");
+  const time = timeChoice === "none" ? null : Number(timeChoice);
   const [joinCode, setJoinCode] = useState("");
   const [colorChoice, setColorChoice] = useState<PlayerColor | "random">("white");
   const [hostColor, setHostColor] = useState<PlayerColor>("white");
 
   const createRoom = () => {
     // Acak diundi di sini, agar kode room langsung bisa menyebut warnamu
-    const c = colorChoice === "random" ? (Math.random() < 0.5 ? "white" : "black") : colorChoice;
+    const c = pickColor(colorChoice);
     setHostColor(c);
-    online.host(c);
+    online.host(c, time);
   };
 
   const backFromOnline = () => {
@@ -55,9 +118,37 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
           <PieceIcon type="king" color="black" className="size-14" />
         </div>
         <h1 className="font-display text-5xl text-center text-ivory">Chess RPG</h1>
-        <p className="text-center text-ivory-2 mt-2 mb-7">Catur penuh, ditambah satu skill untuk tiap bidak.</p>
+        <p className="text-center text-ivory-2 mt-2 mb-4">Catur penuh, ditambah satu skill untuk tiap bidak.</p>
+        <div className="flex justify-center mb-6">
+          <AudioToggles />
+        </div>
 
-        {!showOnline ? (
+        {setup ? (
+          <section aria-labelledby="setup-title" className="flex flex-col gap-4">
+            <h2 id="setup-title" className="font-display text-2xl text-ivory">{setup === "bot" ? "Lawan Bot" : "Berdua"}</h2>
+            {setup === "bot" && (
+              <>
+                <Choice legend="Warnamu" name="bot-color" options={COLOR_OPTIONS} value={botColor} onChange={setBotColor} />
+                <Choice legend="Tingkat kesulitan" name="bot-level" options={LEVEL_OPTIONS} value={level} onChange={setLevel} />
+              </>
+            )}
+            <Choice legend="Waktu tiap pemain" name="time" options={TIME_OPTIONS} value={timeChoice} onChange={setTimeChoice} />
+            <button
+              type="button"
+              onClick={() => onStart(setup, { time, color: pickColor(botColor), level })}
+              className="w-full min-h-14 flex items-center justify-center gap-2 bg-prada hover:bg-prada-2 text-teak font-bold text-lg"
+            >
+              <Play size={20} aria-hidden /> Mulai laga
+            </button>
+            <button
+              type="button"
+              onClick={() => setSetup(null)}
+              className="self-start min-h-11 flex items-center gap-1 text-ivory-2 hover:text-ivory font-semibold"
+            >
+              <ChevronLeft size={18} aria-hidden /> Kembali
+            </button>
+          </section>
+        ) : !showOnline ? (
           <div className="flex flex-col gap-3">
             {canResume && (
               <button
@@ -77,7 +168,7 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
                   <button
                     type="button"
                     className={modeBtn}
-                    onClick={() => (id === "online" ? setShowOnline(true) : onStart(id))}
+                    onClick={() => (id === "online" ? setShowOnline(true) : setSetup(id))}
                   >
                     <Icon size={24} className="shrink-0 text-prada" aria-hidden />
                     <span>
@@ -88,6 +179,7 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
                 </li>
               ))}
             </ul>
+            <HowToPlay />
           </div>
         ) : (
           <section aria-labelledby="online-title" className="flex flex-col gap-3">
@@ -114,38 +206,8 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
               <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">Menghubungkan ke room...</p>
             ) : (
               <>
-                <fieldset>
-                  <legend className="text-sm font-semibold text-ivory-2 mb-2">Warnamu di room baru</legend>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        { v: "white", label: "Putih" },
-                        { v: "black", label: "Hitam" },
-                        { v: "random", label: "Acak" },
-                      ] as const
-                    ).map(({ v, label }) => (
-                      <label
-                        key={v}
-                        className={`min-h-12 flex items-center justify-center gap-2 border-2 cursor-pointer font-bold has-focus-visible:outline-3 has-focus-visible:outline-prada-pale ${
-                          colorChoice === v ? "bg-rancak border-prada text-ivory" : "bg-teak border-teak-3 text-ivory-2 hover:border-bronze"
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="host-color"
-                          value={v}
-                          checked={colorChoice === v}
-                          onChange={() => setColorChoice(v)}
-                          className="sr-only"
-                        />
-                        {v !== "random" && (
-                          <span aria-hidden className={`size-3.5 rounded-full border-2 border-prada ${v === "white" ? "bg-ivory" : "bg-ebony"}`} />
-                        )}
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
+                <Choice legend="Warnamu di room baru" name="host-color" options={COLOR_OPTIONS} value={colorChoice} onChange={setColorChoice} />
+                <Choice legend="Waktu tiap pemain" name="host-time" options={TIME_OPTIONS} value={timeChoice} onChange={setTimeChoice} />
                 <button type="button" onClick={createRoom} className="w-full min-h-12 bg-prada hover:bg-prada-2 font-bold text-teak">
                   Buat Room
                 </button>

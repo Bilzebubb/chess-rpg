@@ -16,11 +16,13 @@ import {
   BoardState,
   PromotionType,
   applyAction,
+  cannotMate,
   colorName,
+  positionKey,
   hasAnyLegalMove,
   PIECE_NAME_ID,
 } from "@/utils/actions";
-import { chooseBotAction } from "@/utils/bot";
+import { BotLevel, chooseBotAction } from "@/utils/bot";
 import { useSound } from "./useSound";
 import { NetMessage, RequestKind, useOnlineMatch } from "./useOnlineMatch";
 
@@ -40,10 +42,14 @@ interface Snapshot {
   gameStatus: GameStatus;
   winner: PlayerColor | null;
   timers: Record<PlayerColor, number>;
+  positions?: string[]; // kunci posisi sejak langkah tak terulang terakhir (seri pengulangan 3 kali)
+  halfmove?: number; // aksi sejak makan/gerak pion terakhir (aturan 50 langkah = 100)
 }
+/** State lengkap yang dikirim tuan rumah ke tamu saat sambung ulang. */
+export type SyncState = Snapshot & { history: Snapshot[]; promotionState: PromotionState | null };
+export type StartOptions = { time: number | null; color?: PlayerColor; level?: BotLevel };
 
-const INITIAL_TIME = 600; // 10 menit
-const BOT_COLOR: PlayerColor = "black";
+export const DEFAULT_TIME = 600; // 10 menit
 const SAVE_KEY = "skillChessSave";
 const MAX_UNDO = 50; // batasi riwayat undo agar save tidak melewati kuota localStorage (~5MB)
 const other = (c: PlayerColor): PlayerColor => (c === "white" ? "black" : "white");
@@ -55,7 +61,12 @@ const freshPlayers = (): Record<PlayerColor, PlayerState> => ({
 export const useChessEngine = () => {
   const [mode, setMode] = useState<GameMode>("local");
   const [screen, setScreen] = useState<"menu" | "game">("menu");
-  const [myColor, setMyColor] = useState<PlayerColor>("white"); // dipakai di mode online
+  const [myColor, setMyColor] = useState<PlayerColor>("white"); // warna pemain di mode bot dan online
+  const [botLevel, setBotLevel] = useState<BotLevel>("normal");
+  const [timeLimit, setTimeLimit] = useState<number | null>(DEFAULT_TIME); // null = tanpa jam
+  const [positions, setPositions] = useState<string[]>([]);
+  const [halfmove, setHalfmove] = useState(0);
+  const [synced, setSynced] = useState(true); // tamu: false sejak koneksi terbuka sampai "hello" tuan rumah tiba
   const [board, setBoard] = useState<BoardState>(getInitialBoard());
   const [turn, setTurn] = useState<PlayerColor>("white");
   const [turnCount, setTurnCount] = useState(1);
@@ -67,7 +78,7 @@ export const useChessEngine = () => {
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const [gameStatus, setGameStatus] = useState<GameStatus>("playing");
   const [winner, setWinner] = useState<PlayerColor | null>(null);
-  const [timers, setTimers] = useState({ white: INITIAL_TIME, black: INITIAL_TIME });
+  const [timers, setTimers] = useState({ white: DEFAULT_TIME, black: DEFAULT_TIME });
   const [promotionState, setPromotionState] = useState<PromotionState | null>(null);
   const [history, setHistory] = useState<Snapshot[]>([]);
   const [trail, setTrail] = useState<Trail | null>(null);
@@ -77,11 +88,32 @@ export const useChessEngine = () => {
   const { playSound } = useSound();
 
   const isCheck = isKingInCheck(board, turn, lastMove);
+  // Handler pesan jaringan selalu memakai state terbaru (diisi di effect di bawah)
+  const netRef = useRef<(m: NetMessage) => void>(() => {});
+  const hostColorRef = useRef<PlayerColor>("white"); // warna pilihan pembuat room
+  const hostTimeRef = useRef<number | null>(DEFAULT_TIME); // batas waktu pilihan pembuat room
+  const isHostRef = useRef(false);
+  const online = useOnlineMatch(
+    (m) => netRef.current(m),
+    // Jabat tangan: tamu kirim "ready" saat koneksinya terbuka, tuan rumah membalas "hello" berisi warna tamu.
+    // Keduanya baru masuk papan setelah warna pasti, jadi urutan event jaringan tidak bisa menimpa warna.
+    (isHost, send) => {
+      isHostRef.current = isHost;
+      if (!isHost) {
+        setSynced(false); // kunci papan sampai state tuan rumah tiba, agar langkah tidak tertimpa sinkronisasi
+        send({ t: "ready" });
+      }
+    },
+  );
   const isMyTurn =
-    mode === "local" || (mode === "bot" ? turn !== BOT_COLOR : turn === myColor);
+    mode === "local" || (turn === myColor && (mode === "bot" || (online.status === "connected" && synced)));
 
-  const initGame = useCallback(() => {
-    setBoard(getInitialBoard());
+  const initGame = useCallback((limit: number | null) => {
+    const b = getInitialBoard();
+    setBoard(b);
+    setTimeLimit(limit);
+    setPositions([positionKey(b, "white", { white: 3, black: 3 }, null)]);
+    setHalfmove(0);
     setTurn("white");
     setTurnCount(1);
     setPlayers(freshPlayers());
@@ -92,7 +124,7 @@ export const useChessEngine = () => {
     setLastMove(null);
     setGameStatus("playing");
     setWinner(null);
-    setTimers({ white: INITIAL_TIME, black: INITIAL_TIME });
+    setTimers({ white: limit ?? 0, black: limit ?? 0 });
     setPromotionState(null);
     setHistory([]);
     setTrail(null);
@@ -100,24 +132,10 @@ export const useChessEngine = () => {
     setViewIndex(null);
   }, []);
 
-  // Handler pesan jaringan selalu memakai state terbaru (diisi di effect di bawah)
-  const netRef = useRef<(m: NetMessage) => void>(() => {});
-  const hostColorRef = useRef<PlayerColor>("white"); // warna pilihan pembuat room
-  const isHostRef = useRef(false);
-  const online = useOnlineMatch(
-    (m) => netRef.current(m),
-    // Jabat tangan: tamu kirim "ready" saat koneksinya terbuka, tuan rumah membalas "hello" berisi warna tamu.
-    // Keduanya baru masuk papan setelah warna pasti, jadi urutan event jaringan tidak bisa menimpa warna.
-    (isHost, send) => {
-      isHostRef.current = isHost;
-      if (!isHost) send({ t: "ready" });
-    },
-  );
-
-  const enterOnline = (color: PlayerColor) => {
+  const enterOnline = (color: PlayerColor, time: number | null) => {
     setMode("online");
     setMyColor(color);
-    initGame();
+    initGame(time);
     setScreen("game");
   };
 
@@ -126,30 +144,31 @@ export const useChessEngine = () => {
     const loadSavedGame = async () => {
       try {
         const saved = localStorage.getItem(SAVE_KEY);
-        if (!saved) return initGame();
+        if (!saved) return initGame(DEFAULT_TIME);
         const p = JSON.parse(saved);
-        if (p.mode === "bot") setMode("bot");
-        setBoard(p.board);
-        setTurn(p.turn);
-        setTurnCount(p.turnCount);
-        setPlayers(p.players);
-        setLogs(p.logs);
-        setLastMove(p.lastMove);
-        setGameStatus(p.gameStatus);
-        setWinner(p.winner ?? null);
-        if (p.timers) setTimers(p.timers);
+        if (p.mode === "bot") {
+          setMode("bot");
+          setMyColor(p.myColor ?? "white");
+          setBotLevel(p.botLevel ?? "normal");
+        }
+        setTimeLimit(p.timeLimit === undefined ? DEFAULT_TIME : p.timeLimit);
+        applySnapshot(p);
         if (p.history) setHistory(p.history);
       } catch {
-        initGame(); // save rusak: mulai baru, jangan crash
+        initGame(DEFAULT_TIME); // save rusak: mulai baru, jangan crash
       }
     };
     loadSavedGame();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hanya sekali saat halaman dibuka
   }, [initGame]);
 
   // SAVE KE LOCAL STORAGE (game online tidak disimpan)
   useEffect(() => {
     if (turnCount > 1 && mode !== "online") {
-      const save = { mode, board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers, history };
+      const save = {
+        mode, myColor, botLevel, timeLimit, board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers,
+        positions, halfmove, history,
+      };
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(save));
       } catch {
@@ -161,31 +180,33 @@ export const useChessEngine = () => {
         }
       }
     }
-  }, [mode, board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers, history]);
+  }, [mode, myColor, botLevel, timeLimit, board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers, positions, halfmove, history]);
 
   // SISTEM TIMER
-  // shortcut: di mode online jam dihitung di tiap perangkat, bisa selisih ±1 detik; sinkronkan lewat pesan jika jadi masalah
+  // Online: jam berjalan di tiap perangkat, disamakan dengan sisa waktu yang dikirim tiap langkah (pesan `clock`).
+  const clockPaused = mode === "online" && online.status !== "connected";
   useEffect(() => {
-    // Jam berhenti selama menu terbuka
-    if (screen !== "game" || gameStatus !== "playing" || promotionState) return;
+    // Jam berhenti selama menu terbuka, tanpa jam, atau saat koneksi online terputus
+    if (screen !== "game" || gameStatus !== "playing" || promotionState || !timeLimit || clockPaused) return;
     const id = setInterval(() => {
       setTimers((prev) => {
         const t = prev[turn] - 1;
         if (t <= 0) {
           clearInterval(id);
           setGameStatus("timeout");
-          setWinner(other(turn));
+          // Lawan tanpa bidak cukup untuk skakmat: waktu habis berakhir seri
+          setWinner(cannotMate(board, other(turn)) ? null : other(turn));
           setSelectedPos(null);
           setValidMoves([]);
           setActiveSkillMode(false);
-          playSound("error");
+          playSound("gong");
           return { ...prev, [turn]: 0 };
         }
         return { ...prev, [turn]: t };
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [screen, turn, gameStatus, promotionState, playSound]);
+  }, [screen, turn, gameStatus, promotionState, timeLimit, clockPaused, board, playSound]);
 
   const addLog = (message: string) =>
     setLogs((prev) => [{ id: Math.random().toString(), message, turn: turnCount }, ...prev]);
@@ -194,7 +215,9 @@ export const useChessEngine = () => {
     setHistory((prev) =>
       [
         ...prev,
-        JSON.parse(JSON.stringify({ board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers })),
+        JSON.parse(
+          JSON.stringify({ board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers, positions, halfmove }),
+        ),
       ].slice(-MAX_UNDO),
     );
 
@@ -202,6 +225,25 @@ export const useChessEngine = () => {
     setSelectedPos(null);
     setValidMoves([]);
     setActiveSkillMode(false);
+  };
+
+  /** Pasang snapshot ke state (undo, muat save, sambung ulang). Field yang tidak ada di save lama diberi bawaan. */
+  const applySnapshot = (s: Snapshot) => {
+    setBoard(s.board);
+    setTurn(s.turn);
+    setTurnCount(s.turnCount);
+    setPlayers(s.players);
+    setLogs(s.logs);
+    setLastMove(s.lastMove);
+    setGameStatus(s.gameStatus);
+    setWinner(s.winner ?? null);
+    if (s.timers) setTimers(s.timers);
+    setPositions(s.positions ?? []);
+    setHalfmove(s.halfmove ?? 0);
+    setPromotionState(null);
+    setTrail(null);
+    setViewIndex(null);
+    clearSelection();
   };
 
   const endGame = (status: GameStatus, win: PlayerColor | null, message: string) => {
@@ -219,7 +261,8 @@ export const useChessEngine = () => {
     );
   };
 
-  const endTurn = (newBoard: BoardState, newLastMove: LastMove | null) => {
+  /** `irreversible` = makan atau gerak pion (mengulang hitungan seri); `cost` = energi yang baru dipakai pelangkah. */
+  const endTurn = (newBoard: BoardState, newLastMove: LastMove | null, irreversible: boolean, cost = 0) => {
     const nextTurn = other(turn);
     const updatedBoard = newBoard.map((row) =>
       row.map((p) => {
@@ -237,6 +280,15 @@ export const useChessEngine = () => {
       ...prev,
       [nextTurn]: { energy: Math.min(MAX_ENERGY, prev[nextTurn].energy + 1), skillUsedThisTurn: false },
     }));
+    const energy = {
+      [turn]: players[turn].energy - cost,
+      [nextTurn]: Math.min(MAX_ENERGY, players[nextTurn].energy + 1),
+    } as Record<PlayerColor, number>;
+    const key = positionKey(updatedBoard, nextTurn, energy, newLastMove);
+    const newPositions = irreversible ? [key] : [...positions, key];
+    const newHalfmove = irreversible ? 0 : halfmove + 1;
+    setPositions(newPositions);
+    setHalfmove(newHalfmove);
 
     if (checkInsufficientMaterial(updatedBoard))
       return endGame("draw", null, `SERI! Bidak tidak cukup untuk skakmat.`);
@@ -245,11 +297,17 @@ export const useChessEngine = () => {
     if (!hasAnyLegalMove(updatedBoard, nextTurn, newLastMove)) {
       if (nextIsCheck) {
         endGame("checkmate", turn, `SKAKMAT! ${colorName(turn)} Menang!`);
-        playSound("buff");
+        playSound("gong");
       } else endGame("stalemate", null, `STALEMATE! Permainan berakhir seri.`);
+    } else if (newPositions.filter((k) => k === key).length >= 3) {
+      endGame("draw", null, `SERI! Posisi yang sama terulang 3 kali.`);
+      playSound("gong");
+    } else if (newHalfmove >= 100) {
+      endGame("draw", null, `SERI! 50 langkah tanpa makan atau gerak pion.`);
+      playSound("gong");
     } else if (nextIsCheck) {
       addLog(`SKAK! Raja ${colorName(nextTurn)} dalam bahaya.`);
-      playSound("error");
+      playSound("check");
     }
     setTurn(nextTurn);
     setTurnCount((prev) => prev + 1);
@@ -264,7 +322,7 @@ export const useChessEngine = () => {
       return false;
     }
     saveSnapshot();
-    if (mode === "online" && !fromNetwork) online.send({ ...action, promo: undefined });
+    if (mode === "online" && !fromNetwork) online.send({ ...action, promo: undefined, clock: timers[turn] });
     res.logs.forEach(addLog);
     playSound(res.sound);
     setLastMove(res.lastMove);
@@ -282,7 +340,9 @@ export const useChessEngine = () => {
       setPromotionState({ ...res.promotion, color: turn });
       return true;
     }
-    endTurn(res.board, res.lastMove);
+    const count = (b: BoardState) => b.flat().filter(Boolean).length;
+    const irreversible = board[action.from.row][action.from.col]?.type === "pawn" || count(res.board) < count(board);
+    endTurn(res.board, res.lastMove, irreversible, res.energyCost);
     return true;
   };
 
@@ -295,15 +355,15 @@ export const useChessEngine = () => {
     addLog(`Pion naik pangkat menjadi ${PIECE_NAME_ID[type]}!`);
     playSound("buff");
     setPromotionState(null);
-    endTurn(newBoard, lastMove);
+    endTurn(newBoard, lastMove, true);
   };
 
   const resignGame = (fromNetwork = false) => {
     if (gameStatus !== "playing") return;
-    const loser = mode === "local" ? turn : mode === "bot" ? other(BOT_COLOR) : fromNetwork ? other(myColor) : myColor;
+    const loser = mode === "local" ? turn : fromNetwork ? other(myColor) : myColor;
     if (mode === "online" && !fromNetwork) online.send({ t: "resign" });
     endGame("resign", other(loser), `${colorName(loser)} Menyerah!`);
-    playSound("error");
+    playSound("gong");
   };
 
   const offerDraw = () => {
@@ -315,27 +375,14 @@ export const useChessEngine = () => {
 
   const restartGame = () => {
     if (mode === "online") return sendRequest("restart");
-    initGame();
+    initGame(timeLimit);
     playSound("buff");
   };
 
   /** Kembalikan state ke snapshot ke-idx dan buang snapshot setelahnya. */
   const restoreSnapshot = (idx: number) => {
-    const s = history[idx];
-    setBoard(s.board);
-    setTurn(s.turn);
-    setTurnCount(s.turnCount);
-    setPlayers(s.players);
-    setLogs(s.logs);
-    setLastMove(s.lastMove);
-    setGameStatus(s.gameStatus);
-    setWinner(s.winner ?? null);
-    setTimers(s.timers);
+    applySnapshot(history[idx]);
     setHistory((prev) => prev.slice(0, idx));
-    setPromotionState(null);
-    setTrail(null);
-    setViewIndex(null);
-    clearSelection();
     playSound("move");
   };
 
@@ -354,7 +401,7 @@ export const useChessEngine = () => {
       endGame("draw", null, `Permainan disepakati Seri!`);
       playSound("buff");
     } else if (kind === "restart") {
-      initGame();
+      initGame(timeLimit);
       playSound("buff");
     } else {
       restoreSnapshot(undoIndexFor(requester));
@@ -381,7 +428,11 @@ export const useChessEngine = () => {
 
   useEffect(() => {
     netRef.current = (m) => {
-      if (m.t === "move" || m.t === "skill") perform(m, true);
+      if (m.t === "move" || m.t === "skill") {
+        const clock = m.clock;
+        // Samakan jam pelangkah dengan sisa waktu di perangkatnya
+        if (perform(m, true) && typeof clock === "number") setTimers((prev) => ({ ...prev, [turn]: clock }));
+      }
       else if (m.t === "promo") resolvePromotion(m.type, true);
       else if (m.t === "resign") resignGame(true);
       else if (m.t === "req") {
@@ -397,23 +448,50 @@ export const useChessEngine = () => {
         else addLog(`Lawan menolak ajakan ${REQUEST_LABEL[m.kind]}.`);
       }
       else if (m.t === "ready" && isHostRef.current) {
-        enterOnline(hostColorRef.current);
-        online.send({ t: "hello", guestColor: other(hostColorRef.current) });
-      } else if (m.t === "hello" && !isHostRef.current && (m.guestColor === "white" || m.guestColor === "black"))
-        enterOnline(m.guestColor);
+        const guestColor = other(hostColorRef.current);
+        if (mode === "online" && screen === "game") {
+          // Tamu menyambung lagi di tengah laga: kirim state laga ini, ajakan yang menggantung dibatalkan
+          setRequest(null);
+          const state: SyncState = {
+            board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers, positions, halfmove,
+            history, promotionState,
+          };
+          online.send({ t: "hello", guestColor, time: timeLimit, state });
+          addLog("Lawan tersambung lagi.");
+        } else {
+          enterOnline(hostColorRef.current, hostTimeRef.current);
+          online.send({ t: "hello", guestColor, time: hostTimeRef.current });
+        }
+      } else if (m.t === "hello" && !isHostRef.current && (m.guestColor === "white" || m.guestColor === "black")) {
+        const time = typeof m.time === "number" ? m.time : null;
+        setSynced(true);
+        if (m.state && Array.isArray(m.state.board) && m.state.board.length === 8) {
+          setMode("online");
+          setMyColor(m.guestColor);
+          setTimeLimit(time);
+          applySnapshot(m.state);
+          setHistory(Array.isArray(m.state.history) ? m.state.history : []);
+          setPromotionState(m.state.promotionState ?? null);
+          setRequest(null);
+          setScreen("game");
+          addLog("Tersambung lagi dengan lawan.");
+        } else enterOnline(m.guestColor, time);
+      }
     };
   });
 
   /** Mulai laga baru dari menu (mode online dimulai lewat room, bukan dari sini). */
-  const startGame = (m: "local" | "bot") => {
+  const startGame = (m: "local" | "bot", opts: StartOptions) => {
     if (mode === "online") online.leave();
     setMode(m);
+    setMyColor(m === "bot" ? (opts.color ?? "white") : "white");
+    setBotLevel(opts.level ?? "normal");
     try {
       localStorage.removeItem(SAVE_KEY);
     } catch {
       /* penyimpanan diblokir: tidak ada save untuk dihapus */
     }
-    initGame();
+    initGame(opts.time);
     setScreen("game");
   };
 
@@ -422,7 +500,7 @@ export const useChessEngine = () => {
     if (mode === "online") {
       online.leave();
       setMode("local");
-      initGame();
+      initGame(DEFAULT_TIME);
     }
     clearSelection();
     setScreen("menu");
@@ -432,20 +510,20 @@ export const useChessEngine = () => {
   const botRef = useRef<() => void>(() => {});
   useEffect(() => {
     botRef.current = () => {
-      const a = chooseBotAction(board, turn, players[turn].energy, lastMove);
+      const a = chooseBotAction(board, turn, players[turn].energy, lastMove, botLevel, players[other(turn)].energy);
       if (a) perform(a);
     };
   });
   useEffect(() => {
-    if (screen !== "game" || mode !== "bot" || turn !== BOT_COLOR || gameStatus !== "playing" || promotionState) return;
+    if (screen !== "game" || mode !== "bot" || turn === myColor || gameStatus !== "playing" || promotionState) return;
     const id = setTimeout(() => botRef.current(), 700);
     return () => clearTimeout(id);
-  }, [screen, mode, turn, gameStatus, promotionState, turnCount]);
+  }, [screen, mode, turn, myColor, gameStatus, promotionState, turnCount]);
 
   const undoMove = () => {
     // Online: undo hanya lewat ajakan (requestUndo). Lawan bot: mundur sampai giliran pemain lagi.
     if (mode === "online") return;
-    const idx = mode === "bot" ? undoIndexFor(other(BOT_COLOR)) : history.length - 1;
+    const idx = mode === "bot" ? undoIndexFor(myColor) : history.length - 1;
     if (idx >= 0) restoreSnapshot(idx);
   };
 
@@ -507,11 +585,14 @@ export const useChessEngine = () => {
     openMenu,
     canResume: mode !== "online" && turnCount > 1 && gameStatus === "playing",
     myColor,
+    botLevel,
+    timeLimit,
     isMyTurn,
     online: {
       ...online,
-      host: (color: PlayerColor) => {
+      host: (color: PlayerColor, time: number | null) => {
         hostColorRef.current = color;
+        hostTimeRef.current = time;
         online.host();
       },
     },

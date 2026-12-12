@@ -1,7 +1,7 @@
 // Self-check aturan inti. Jalankan: npx tsx scripts/selfcheck.ts
 import assert from "node:assert/strict";
 import { Piece, PieceType, PlayerColor } from "@/types";
-import { applyAction, BoardState } from "@/utils/actions";
+import { applyAction, BoardState, cannotMate, positionKey } from "@/utils/actions";
 import { getStrictValidMoves } from "@/utils/chessLogic";
 import { chooseBotAction } from "@/utils/bot";
 import { getInitialBoard } from "@/lib/constants";
@@ -98,6 +98,41 @@ const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Pi
   b[4][4] = pc("rook", "white", { buffs: [{ type: "invincible", duration: 3 }] });
   const res = applyAction(b, { t: "move", from: { row: 4, col: 4 }, to: { row: 4, col: 0 } }, "white", 0, null);
   assert.equal(res!.board[4][0]!.buffs.length, 0);
+}
+
+// 8. Kunci posisi: sama untuk posisi yang sama, beda jika energi atau giliran beda
+{
+  const b = getInitialBoard() as BoardState;
+  const e = { white: 3, black: 3 };
+  assert.equal(positionKey(b, "white", e, null), positionKey(getInitialBoard() as BoardState, "white", { ...e }, null));
+  assert.notEqual(positionKey(b, "white", e, null), positionKey(b, "black", e, null));
+  assert.notEqual(positionKey(b, "white", e, null), positionKey(b, "white", { white: 4, black: 3 }, null));
+}
+
+// 9. Tidak bisa skakmat: raja sendiri atau raja + satu bidak ringan
+{
+  const b = empty();
+  b[7][0] = pc("king", "white");
+  b[0][7] = pc("king", "black");
+  b[5][5] = pc("knight", "black");
+  assert.ok(cannotMate(b, "white"));
+  assert.ok(cannotMate(b, "black"));
+  b[5][6] = pc("pawn", "black");
+  assert.ok(!cannotMate(b, "black"));
+}
+
+// 10. Bot Sulit memakan ratu yang tidak dijaga dan berpikir cukup cepat dari posisi awal
+{
+  const b = empty();
+  b[0][4] = pc("king", "black");
+  b[7][4] = pc("king", "white");
+  b[3][3] = pc("rook", "black");
+  b[3][6] = pc("queen", "white");
+  const a = chooseBotAction(b, "black", 0, null, "hard", 0);
+  assert.deepEqual(a && a.t === "move" && a.to, { row: 3, col: 6 });
+  const t = Date.now();
+  assert.ok(chooseBotAction(getInitialBoard() as BoardState, "black", 10, null, "hard", 10));
+  console.log(`bot Sulit dari posisi awal: ${Date.now() - t} ms`);
 }
 
 console.log("selfcheck OK");

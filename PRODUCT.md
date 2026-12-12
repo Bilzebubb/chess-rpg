@@ -20,18 +20,19 @@ The skill layer sits on top of the full standard rules: legal-move checking, che
 
 ## Operating Context
 
-- Two players share one device and alternate turns. Each side gets a 10-minute clock.
+- Two players share one device and alternate turns. Each side gets a clock of 3, 5 or 10 minutes, or no clock (chosen before the game; in online play the room creator chooses).
 - Players can undo, resign, agree to a draw or restart. The game auto-saves in the browser (localStorage) and resumes after a reload.
-- Sound effects play on moves, captures, skills, buffs and errors.
+- Sound effects (moves, captures, skills, buffs, check, game end) and gamelan background music, both synthesized in the browser with Web Audio (no audio files). Each can be switched off; the choice is remembered.
+- A "Cara main" panel explains the rules and lists every skill.
 
 ## Capabilities and Constraints
 
 - Skills (energy cost / cooldown) were rebalanced by the user on 2026-11-29. They change only when the user asks, never as a side effect of design work: Pawn Charge 2/3, Knight Leap Strike 4/5, Bishop Holy Beam 4/5 (max 3 squares), Rook Fortress 4/5, Queen Royal Fury 7/8, King Blessing 3/5. Max energy is 10 and each side starts with 3.
 - Balance rules: skills that destroy pieces (Leap Strike, Holy Beam, Royal Fury) can only hit minor pieces (pawn, knight, bishop). The only buff is `invincible`. An invincible piece can't be captured or targeted by a skill, and it loses its immunity as soon as it moves. Blessing can't target the King.
-- Modes: two players on one device, against a bot (the bot plays black), and online (peer-to-peer WebRTC through PeerJS's free public server, with a 6-character room code; the room creator picks white, black or random, and each online player sees the board from their own side).
+- Modes: two players on one device, against a bot (the player picks white, black or random, and Mudah/Normal/Sulit), and online (peer-to-peer WebRTC through PeerJS's free public server, with a 6-character room code; the room creator picks white, black or random, and each online player sees the board from their own side). If the connection drops mid-game, the guest reconnects to the same room automatically for about a minute; clocks pause meanwhile and the host's state wins.
 - Online play must stay free: no paid server, and no server running on the developer's laptop. The app builds to a static site and can be hosted on a free static host.
 - Skills can't destroy a king. A skill that leaves your own king in check isn't allowed.
-- Open: the visual form of the pieces. They are currently Unicode glyphs and can be replaced with custom art.
+- Pieces are a custom SVG set (`components/PieceIcon.tsx`).
 
 ## Brand Commitments
 
@@ -40,7 +41,7 @@ The skill layer sits on top of the full standard rules: legal-move checking, che
 
 ## Evidence on Hand
 
-- Sound effects in `public/sounds/` (move1–4, attack, death, error, levelup, skill). The capture sound uses `attack.mp3`, and the buff sound uses `levelup.mp3`.
+- Sounds and music are synthesized in `lib/audio.ts` (slendro tuning, bonang/saron/kenong/gong timbres).
 - There are no screenshots, testimonials or user data. Don't make any up.
 
 ## Product Principles

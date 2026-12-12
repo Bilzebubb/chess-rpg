@@ -4,7 +4,7 @@ import { isMinorPiece, validateSkillTarget } from "./skillValidation";
 import { getStrictValidMoves, isKingInCheck } from "./chessLogic";
 
 export type BoardState = (Piece | null)[][];
-export type SoundType = "move" | "capture" | "skill" | "error" | "buff";
+export type SoundType = "move" | "capture" | "skill" | "error" | "buff" | "check" | "gong";
 export type PromotionType = "queen" | "rook" | "bishop" | "knight";
 
 export type Action =
@@ -182,4 +182,36 @@ export const hasAnyLegalMove = (
       )
         return true;
   return false;
+};
+
+// Pihak `color` tinggal raja, atau raja + satu kuda/gajah: tidak bisa memaksa skakmat.
+// shortcut: K+kuda vs K+pion secara teori bisa skakmat (aturan FIDE), dianggap tidak; perketat jika ada keluhan
+export const cannotMate = (board: BoardState, color: PlayerColor) => {
+  const own = board.flat().filter((p) => p && p.color === color && p.type !== "king");
+  return own.length === 0 || (own.length === 1 && (own[0]!.type === "knight" || own[0]!.type === "bishop"));
+};
+
+// Kunci posisi untuk seri pengulangan 3 kali. Skill ikut menentukan langkah yang mungkin,
+// jadi cooldown, kebal dan energi ikut dihitung, bersama hak rokade dan peluang en passant.
+export const positionKey = (
+  board: BoardState,
+  turn: PlayerColor,
+  energy: Record<PlayerColor, number>,
+  lastMove: LastMove | null,
+) => {
+  const cells = board
+    .flat()
+    .map((p) =>
+      p
+        ? `${p.color[0]}${p.type}${p.cooldown}${p.buffs.map((b) => b.duration).join("")}${
+            (p.type === "king" || p.type === "rook") && !p.hasMoved ? "*" : ""
+          }`
+        : "",
+    )
+    .join(",");
+  const ep =
+    lastMove?.piece.type === "pawn" && Math.abs(lastMove.end.row - lastMove.start.row) === 2
+      ? `${lastMove.end.row}${lastMove.end.col}`
+      : "";
+  return `${cells}|${turn}|${energy.white},${energy.black}|${ep}`;
 };

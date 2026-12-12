@@ -5,6 +5,9 @@ import { SkillPanel } from "@/components/SkillPanel";
 import { PlayerEnergy } from "@/components/PlayerEnergy";
 import { ChessBoard } from "@/components/ChessBoard";
 import { StartMenu } from "@/components/StartMenu";
+import { AudioToggles } from "@/components/AudioToggles";
+import { HowToPlay } from "@/components/HowToPlay";
+import { BOT_LEVEL_LABEL } from "@/utils/bot";
 import { Flag, RotateCcw, Handshake, Undo2, Menu, History, ChevronLeft, ChevronRight, Smartphone } from "lucide-react";
 import type { PlayerColor } from "@/types";
 
@@ -15,8 +18,9 @@ export default function Home() {
   const g = useChessEngine();
   const selectedPiece = g.selectedPos ? g.board[g.selectedPos.row][g.selectedPos.col] : null;
   const playing = g.gameStatus === "playing";
-  // Sudut pandang: online, warnamu selalu di bawah. Berdua/Bot: Putih di bawah.
-  const bottom: PlayerColor = g.mode === "online" ? g.myColor : "white";
+  // Sudut pandang: bot & online, warnamu selalu di bawah. Berdua: Putih di bawah.
+  const bottom: PlayerColor = g.mode === "local" ? "white" : g.myColor;
+  const modeLabel = g.mode === "bot" ? `${MODE_LABEL.bot} (${BOT_LEVEL_LABEL[g.botLevel]})` : MODE_LABEL[g.mode];
   const top: PlayerColor = bottom === "white" ? "black" : "white";
   const resultRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -35,7 +39,7 @@ export default function Home() {
     return (
       <StartMenu
         canResume={g.canResume}
-        resumeLabel={`${MODE_LABEL[g.mode]}, langkah ${g.turnCount}`}
+        resumeLabel={`${modeLabel}, langkah ${g.turnCount}`}
         onResume={g.resumeGame}
         onStart={g.startGame}
         online={g.online}
@@ -43,7 +47,7 @@ export default function Home() {
     );
 
   const tag = (c: PlayerColor) =>
-    g.mode === "bot" ? (c === "black" ? "Bot" : "Kamu") : g.mode === "online" ? (c === g.myColor ? "Kamu" : "Lawan") : undefined;
+    g.mode === "bot" ? (c === g.myColor ? "Kamu" : "Bot") : g.mode === "online" ? (c === g.myColor ? "Kamu" : "Lawan") : undefined;
 
   const turnLabel = !playing
     ? g.winner ? `${name(g.winner)} menang` : "Laga seri"
@@ -103,7 +107,7 @@ export default function Home() {
             <div className="flex items-baseline gap-3 min-w-0">
               <h1 className="font-display text-2xl sm:text-3xl text-ivory">Chess RPG</h1>
               <span className="text-sm text-ivory-2 tabular-nums truncate">
-                {MODE_LABEL[g.mode]} · Langkah {g.turnCount}
+                {modeLabel} · Langkah {g.turnCount}
               </span>
             </div>
             <button
@@ -119,6 +123,8 @@ export default function Home() {
           {menuOpen && (
             <nav id="game-menu" aria-label="Menu laga" className="bg-teak-2 border-2 border-bronze p-3 flex flex-col gap-2">
               <button type="button" onClick={closeMenu} className={actionBtn}>Lanjutkan main</button>
+              <AudioToggles />
+              <HowToPlay />
               {g.mode === "online" && (
                 <button
                   type="button"
@@ -162,7 +168,12 @@ export default function Home() {
               )}
             </nav>
           )}
-          {g.mode === "online" && g.online.status !== "connected" && (
+          {g.mode === "online" && g.online.status === "reconnecting" && (
+            <p role="status" className="text-sm font-semibold text-prada-pale">
+              Koneksi ke lawan terputus, menyambung lagi... Jam dihentikan sementara.
+            </p>
+          )}
+          {g.mode === "online" && g.online.status !== "connected" && g.online.status !== "reconnecting" && (
             <p role="alert" className="text-sm font-semibold text-danger">
               {g.online.error ?? "Koneksi ke lawan terputus."} Kembali ke Menu untuk membuat room baru.
             </p>
@@ -171,7 +182,7 @@ export default function Home() {
 
         {/* Papan dan dua belahan pemain: Hitam di atas, Putih di bawah */}
         <div className="sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1 lg:row-span-4 flex flex-col items-center gap-2.5 w-full mx-auto sm:max-w-[max(22rem,calc(100dvh-30rem))] lg:max-w-none lg:w-[clamp(26rem,calc(100dvh-12.5rem),56rem)]">
-          <PlayerEnergy color={top} energy={g.players[top].energy} time={g.timers[top]} active={playing && g.turn === top} tag={tag(top)} />
+          <PlayerEnergy color={top} energy={g.players[top].energy} time={g.timeLimit ? g.timers[top] : null} active={playing && g.turn === top} tag={tag(top)} />
 
           <div className="relative w-full flex justify-center">
             <ChessBoard
@@ -219,7 +230,7 @@ export default function Home() {
             )}
           </div>
 
-          <PlayerEnergy color={bottom} energy={g.players[bottom].energy} time={g.timers[bottom]} active={playing && g.turn === bottom} tag={tag(bottom)} />
+          <PlayerEnergy color={bottom} energy={g.players[bottom].energy} time={g.timeLimit ? g.timers[bottom] : null} active={playing && g.turn === bottom} tag={tag(bottom)} />
         </div>
 
         <div className="lg:col-start-2 lg:row-start-2">

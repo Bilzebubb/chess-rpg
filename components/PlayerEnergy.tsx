@@ -4,7 +4,7 @@ import type { PlayerColor } from "@/types";
 interface Props {
   color: PlayerColor;
   energy: number;
-  time: number;
+  time: number | null; // null = laga tanpa jam
   active: boolean;
   tag?: string; // mis. "Kamu", "Bot", "Lawan"
 }
@@ -13,7 +13,7 @@ const formatTime = (secs: number) =>
   `${Math.floor(secs / 60).toString().padStart(2, "0")}:${(secs % 60).toString().padStart(2, "0")}`;
 
 export const PlayerEnergy = ({ color, energy, time, active, tag }: Props) => {
-  const isLowTime = time <= 60;
+  const isLowTime = time !== null && time <= 60;
   const name = color === "white" ? "Putih" : "Hitam";
 
   const kettles = (
@@ -64,12 +64,14 @@ export const PlayerEnergy = ({ color, energy, time, active, tag }: Props) => {
 
         <div className="hidden sm:flex flex-1">{kettles}</div>
 
+        {time !== null && (
         <div
           className={`ml-auto shrink-0 font-bold text-xl sm:text-2xl tabular-nums px-2.5 py-1 border-2 bg-teak ${isLowTime ? "border-danger text-danger" : "border-bronze text-ivory"}`}
           aria-label={`Sisa waktu ${formatTime(time)}`}
         >
           {formatTime(time)}
         </div>
+        )}
       </div>
 
       {/* Ponsel: deretan bonang di barisnya sendiri agar tiap pencon tetap besar */}
