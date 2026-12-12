@@ -1,3 +1,5 @@
+import type { LogMsg } from "@/lib/i18n";
+
 export type PieceType =
   | "pawn"
   | "knight"
@@ -34,8 +36,7 @@ export interface SkillDef {
   name: string;
   cost: number;
   cooldown: number;
-  targetType: SkillTargetType;
-  description: string;
+  targetType: SkillTargetType; // deskripsi ada di lib/i18n.ts (skillDesc)
 }
 
 export interface Position {
@@ -50,7 +51,7 @@ export interface PlayerState {
 
 export interface LogEntry {
   id: string;
-  message: string;
+  message: string | LogMsg; // teks biasa hanya dari save lama
   turn: number;
 }
 

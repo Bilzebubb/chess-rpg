@@ -1,26 +1,27 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useChessEngine, REQUEST_LABEL } from "@/hooks/useChessEngine";
+import { useChessEngine } from "@/hooks/useChessEngine";
 import { SkillPanel } from "@/components/SkillPanel";
 import { PlayerEnergy } from "@/components/PlayerEnergy";
 import { ChessBoard } from "@/components/ChessBoard";
 import { StartMenu } from "@/components/StartMenu";
 import { AudioToggles } from "@/components/AudioToggles";
 import { HowToPlay } from "@/components/HowToPlay";
-import { BOT_LEVEL_LABEL } from "@/utils/bot";
+import { LangToggle } from "@/components/LangToggle";
+import { APP_NAME, logText, useLang } from "@/lib/i18n";
 import { Flag, RotateCcw, Handshake, Undo2, Menu, History, ChevronLeft, ChevronRight, Smartphone } from "lucide-react";
 import type { PlayerColor } from "@/types";
 
-const name = (c: PlayerColor) => (c === "white" ? "Putih" : "Hitam");
-const MODE_LABEL = { local: "Berdua", bot: "Lawan Bot", online: "Online" } as const;
 
 export default function Home() {
   const g = useChessEngine();
+  const { t } = useLang();
+  const name = (c: PlayerColor) => t.color[c];
   const selectedPiece = g.selectedPos ? g.board[g.selectedPos.row][g.selectedPos.col] : null;
   const playing = g.gameStatus === "playing";
   // Sudut pandang: bot & online, warnamu selalu di bawah. Berdua: Putih di bawah.
   const bottom: PlayerColor = g.mode === "local" ? "white" : g.myColor;
-  const modeLabel = g.mode === "bot" ? `${MODE_LABEL.bot} (${BOT_LEVEL_LABEL[g.botLevel]})` : MODE_LABEL[g.mode];
+  const modeLabel = g.mode === "bot" ? `${t.mode.bot} (${t.level[g.botLevel]})` : t.mode[g.mode];
   const top: PlayerColor = bottom === "white" ? "black" : "white";
   const resultRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,7 +40,7 @@ export default function Home() {
     return (
       <StartMenu
         canResume={g.canResume}
-        resumeLabel={`${modeLabel}, langkah ${g.turnCount}`}
+        resumeLabel={t.resumeLabel(modeLabel, g.turnCount)}
         onResume={g.resumeGame}
         onStart={g.startGame}
         online={g.online}
@@ -47,18 +48,18 @@ export default function Home() {
     );
 
   const tag = (c: PlayerColor) =>
-    g.mode === "bot" ? (c === g.myColor ? "Kamu" : "Bot") : g.mode === "online" ? (c === g.myColor ? "Kamu" : "Lawan") : undefined;
+    g.mode === "bot" ? (c === g.myColor ? t.you : t.bot) : g.mode === "online" ? (c === g.myColor ? t.you : t.opponent) : undefined;
 
   const turnLabel = !playing
-    ? g.winner ? `${name(g.winner)} menang` : "Laga seri"
+    ? g.winner ? t.wins(name(g.winner)) : t.drawn
     : g.mode === "bot"
-      ? g.isMyTurn ? "Giliranmu" : "Bot sedang berpikir"
+      ? g.isMyTurn ? t.yourTurn : t.botThinking
       : g.mode === "online"
-        ? g.isMyTurn ? "Giliranmu" : "Menunggu lawan"
-        : `Giliran ${name(g.turn)}`;
+        ? g.isMyTurn ? t.yourTurn : t.waitingOpp
+        : t.turnOf(name(g.turn));
 
   const resultTitle =
-    g.gameStatus === "checkmate" ? "Skakmat" : g.gameStatus === "timeout" ? "Waktu habis" : g.gameStatus === "resign" ? "Menyerah" : "Seri";
+    g.gameStatus === "checkmate" || g.gameStatus === "timeout" || g.gameStatus === "resign" ? t.result[g.gameStatus] : t.result.draw;
 
   const actionBtn =
     "min-h-11 px-3 flex items-center gap-2 whitespace-nowrap border-2 border-teak-3 bg-teak text-ivory text-sm font-semibold hover:border-bronze disabled:opacity-100 disabled:text-ivory-2/60 disabled:border-teak-3 disabled:cursor-not-allowed";
@@ -74,12 +75,12 @@ export default function Home() {
     <div role="status" className="basis-full flex flex-wrap items-center gap-2 bg-teak border-2 border-prada px-3 py-2">
       {g.request.by === "them" ? (
         <>
-          <p className="flex-1 min-w-40 font-semibold text-ivory">Lawan mengajak {REQUEST_LABEL[g.request.kind]}.</p>
-          <button type="button" onClick={() => g.answerRequest(true)} className={goldBtn}>Setuju</button>
-          <button type="button" onClick={() => g.answerRequest(false)} className={actionBtn}>Tolak</button>
+          <p className="flex-1 min-w-40 font-semibold text-ivory">{t.oppProposes(t.req[g.request.kind])}</p>
+          <button type="button" onClick={() => g.answerRequest(true)} className={goldBtn}>{t.accept}</button>
+          <button type="button" onClick={() => g.answerRequest(false)} className={actionBtn}>{t.decline}</button>
         </>
       ) : (
-        <p className="text-ivory-2">Menunggu jawaban lawan untuk ajakan {REQUEST_LABEL[g.request.kind]}...</p>
+        <p className="text-ivory-2">{t.waitingAnswer(t.req[g.request.kind])}</p>
       )}
     </div>
   );
@@ -92,8 +93,8 @@ export default function Home() {
         className="hidden [@media(orientation:landscape)_and_(max-height:500px)_and_(pointer:coarse)]:flex fixed inset-0 z-[100] flex-col items-center justify-center gap-3 bg-pendopo text-center px-6"
       >
         <Smartphone size={40} className="text-prada" aria-hidden />
-        <p className="font-display text-3xl text-ivory">Putar HP-mu ke posisi tegak</p>
-        <p className="text-ivory-2">Papan catur lebih nyaman dimainkan dalam posisi tegak. Laga tetap berjalan.</p>
+        <p className="font-display text-3xl text-ivory">{t.rotateTitle}</p>
+        <p className="text-ivory-2">{t.rotateBody}</p>
       </div>
       {/* Urutan DOM = urutan baca di semua ukuran: judul, papan, skill, giliran, mode, catatan.
           Desktop memindahkan papan ke kolom kiri lewat penempatan grid, bukan `order`. */}
@@ -105,9 +106,9 @@ export default function Home() {
         <header className="sm:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 flex flex-col gap-2">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-baseline gap-3 min-w-0">
-              <h1 className="font-display text-2xl sm:text-3xl text-ivory">Chess RPG</h1>
+              <h1 className="font-display text-2xl sm:text-3xl text-ivory">{APP_NAME}</h1>
               <span className="text-sm text-ivory-2 tabular-nums truncate">
-                {modeLabel} · Langkah {g.turnCount}
+                {modeLabel} · {t.moveN(g.turnCount)}
               </span>
             </div>
             <button
@@ -117,12 +118,13 @@ export default function Home() {
               aria-controls="game-menu"
               className={actionBtn}
             >
-              <Menu size={18} aria-hidden /> Menu
+              <Menu size={18} aria-hidden /> {t.menu}
             </button>
           </div>
           {menuOpen && (
-            <nav id="game-menu" aria-label="Menu laga" className="bg-teak-2 border-2 border-bronze p-3 flex flex-col gap-2">
-              <button type="button" onClick={closeMenu} className={actionBtn}>Lanjutkan main</button>
+            <nav id="game-menu" aria-label={t.gameMenu} className="bg-teak-2 border-2 border-bronze p-3 flex flex-col gap-2">
+              <button type="button" onClick={closeMenu} className={actionBtn}>{t.resume}</button>
+              <LangToggle />
               <AudioToggles />
               <HowToPlay />
               {g.mode === "online" && (
@@ -135,12 +137,12 @@ export default function Home() {
                   disabled={!playing || !!g.request}
                   className={actionBtn}
                 >
-                  <Undo2 size={18} aria-hidden /> Ajukan undo ke lawan
+                  <Undo2 size={18} aria-hidden /> {t.askUndo}
                 </button>
               )}
               {g.mode === "online" && confirmExit ? (
                 <div role="alert" className="flex flex-wrap items-center gap-2 border-2 border-danger p-2">
-                  <p className="flex-1 min-w-40 text-sm text-ivory">Laga online berakhir dan room ditutup untuk kalian berdua.</p>
+                  <p className="flex-1 min-w-40 text-sm text-ivory">{t.exitOnlineWarn}</p>
                   <button
                     type="button"
                     onClick={() => {
@@ -149,9 +151,9 @@ export default function Home() {
                     }}
                     className="min-h-11 px-4 bg-danger text-ebony font-bold"
                   >
-                    Ya, keluar
+                    {t.yesLeave}
                   </button>
-                  <button type="button" onClick={() => setConfirmExit(false)} className={actionBtn}>Batal</button>
+                  <button type="button" onClick={() => setConfirmExit(false)} className={actionBtn}>{t.cancel}</button>
                 </div>
               ) : (
                 <button
@@ -163,19 +165,19 @@ export default function Home() {
                   }}
                   className={actionBtn}
                 >
-                  Keluar ke menu utama{g.mode !== "online" && " (laga tersimpan)"}
+                  {t.toMainMenu}{g.mode !== "online" && t.gameSaved}
                 </button>
               )}
             </nav>
           )}
           {g.mode === "online" && g.online.status === "reconnecting" && (
             <p role="status" className="text-sm font-semibold text-prada-pale">
-              Koneksi ke lawan terputus, menyambung lagi... Jam dihentikan sementara.
+              {t.reconnecting}
             </p>
           )}
           {g.mode === "online" && g.online.status !== "connected" && g.online.status !== "reconnecting" && (
             <p role="alert" className="text-sm font-semibold text-danger">
-              {g.online.error ?? "Koneksi ke lawan terputus."} Kembali ke Menu untuk membuat room baru.
+              {g.online.error ? t.onlineError[g.online.error] : t.connLost}{t.backToMenuNewRoom}
             </p>
           )}
         </header>
@@ -205,7 +207,7 @@ export default function Home() {
                 <div role="alertdialog" aria-labelledby="result-title" className="bg-teak-2 frame-carved px-6 py-6 sm:px-10 sm:py-8 text-center max-w-sm w-full">
                   <h2 id="result-title" className="font-display text-5xl text-prada-pale">{resultTitle}</h2>
                   <p className="mt-2 mb-6 text-lg text-ivory">
-                    {g.winner ? `${name(g.winner)} menang.` : "Tidak ada pemenang."}
+                    {g.winner ? t.winsDot(name(g.winner)) : t.noWinner}
                   </p>
                   {g.mode === "online" && g.request?.kind === "restart" ? (
                     <div className="flex flex-wrap justify-center gap-3">{requestPrompt}</div>
@@ -213,7 +215,7 @@ export default function Home() {
                   <div className="flex flex-wrap justify-center gap-3">
                     {g.canUndo && (
                       <button type="button" onClick={g.undoMove} className={actionBtn}>
-                        <Undo2 size={18} aria-hidden /> Undo
+                        <Undo2 size={18} aria-hidden /> {t.undo}
                       </button>
                     )}
                     <button
@@ -221,7 +223,7 @@ export default function Home() {
                       onClick={g.restartGame}
                       className="min-h-11 px-5 flex items-center gap-2 bg-prada text-teak font-bold hover:bg-prada-2"
                     >
-                      <RotateCcw size={18} aria-hidden /> {g.mode === "online" ? "Ajak main lagi" : "Main lagi"}
+                      <RotateCcw size={18} aria-hidden /> {g.mode === "online" ? t.askRematch : t.playAgain}
                     </button>
                   </div>
                   )}
@@ -247,11 +249,11 @@ export default function Home() {
         <section className="lg:col-start-2 lg:row-start-3 bg-rancak frame-carved p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl sm:text-3xl text-ivory" aria-live="polite">
             {turnLabel}
-            {playing && g.isCheck && <span className="ml-3 align-middle text-sm font-sans font-bold text-ebony bg-danger px-2 py-0.5">Skak</span>}
+            {playing && g.isCheck && <span className="ml-3 align-middle text-sm font-sans font-bold text-ebony bg-danger px-2 py-0.5">{t.check}</span>}
           </h2>
           {confirmResign ? (
             <div role="alert" className="basis-full flex flex-wrap items-center gap-2 bg-teak border-2 border-danger px-3 py-2">
-              <p className="flex-1 min-w-40 font-semibold text-ivory">Yakin menyerah? Lawan langsung menang.</p>
+              <p className="flex-1 min-w-40 font-semibold text-ivory">{t.resignConfirm}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -260,9 +262,9 @@ export default function Home() {
                 }}
                 className="min-h-11 px-4 bg-danger text-ebony font-bold"
               >
-                Ya, menyerah
+                {t.yesResign}
               </button>
-              <button type="button" onClick={() => setConfirmResign(false)} className={actionBtn}>Batal</button>
+              <button type="button" onClick={() => setConfirmResign(false)} className={actionBtn}>{t.cancel}</button>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -274,18 +276,18 @@ export default function Home() {
                   aria-pressed={viewing}
                   className={actionBtn}
                 >
-                  <History size={18} aria-hidden /> Riwayat
+                  <History size={18} aria-hidden /> {t.history}
                 </button>
               ) : (
                 <button type="button" onClick={g.undoMove} disabled={!g.canUndo} className={actionBtn}>
-                  <Undo2 size={18} aria-hidden /> Undo
+                  <Undo2 size={18} aria-hidden /> {t.undo}
                 </button>
               )}
               <button type="button" onClick={g.offerDraw} disabled={!playing || !!g.request} className={actionBtn}>
-                <Handshake size={18} aria-hidden /> {g.mode === "online" ? "Ajak seri" : "Seri"}
+                <Handshake size={18} aria-hidden /> {g.mode === "online" ? t.offerDraw : t.draw}
               </button>
               <button type="button" onClick={() => setConfirmResign(true)} disabled={!playing} className={actionBtn}>
-                <Flag size={18} aria-hidden /> Menyerah
+                <Flag size={18} aria-hidden /> {t.resignBtn}
               </button>
             </div>
           )}
@@ -293,15 +295,15 @@ export default function Home() {
           {viewing && (
             <div className="basis-full flex flex-wrap items-center gap-2 bg-teak border-2 border-bronze px-3 py-2">
               <p className="flex-1 min-w-40 text-ivory tabular-nums" aria-live="polite">
-                Riwayat: posisi {g.viewIndex! + 1} dari {g.historyLength}
+                {t.historyPos(g.viewIndex! + 1, g.historyLength)}
               </p>
-              <button type="button" aria-label="Posisi sebelumnya" onClick={() => g.viewHistory(g.viewIndex! - 1)} disabled={g.viewIndex === 0} className={actionBtn}>
+              <button type="button" aria-label={t.prevPos} onClick={() => g.viewHistory(g.viewIndex! - 1)} disabled={g.viewIndex === 0} className={actionBtn}>
                 <ChevronLeft size={18} aria-hidden />
               </button>
-              <button type="button" aria-label="Posisi berikutnya" onClick={() => g.viewHistory(g.viewIndex! + 1)} className={actionBtn}>
+              <button type="button" aria-label={t.nextPos} onClick={() => g.viewHistory(g.viewIndex! + 1)} className={actionBtn}>
                 <ChevronRight size={18} aria-hidden />
               </button>
-              <button type="button" onClick={() => g.viewHistory(null)} className={`${actionBtn} border-prada`}>Kembali ke laga</button>
+              <button type="button" onClick={() => g.viewHistory(null)} className={`${actionBtn} border-prada`}>{t.backToGame}</button>
             </div>
           )}
 
@@ -310,15 +312,15 @@ export default function Home() {
 
 
         <section aria-labelledby="log-title" className="sm:col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-4 bg-teak border-2 border-teak-3 p-4">
-          <h2 id="log-title" className="font-display text-xl text-prada mb-2">Catatan Laga</h2>
+          <h2 id="log-title" className="font-display text-xl text-prada mb-2">{t.gameLog}</h2>
           <ol className="max-h-56 overflow-y-auto pr-2 space-y-1.5 text-sm">
             {g.logs.map((log, i) => (
               <li key={log.id} className={`flex gap-3 ${i === 0 ? "text-ivory font-semibold" : "text-ivory-2"}`}>
                 <span className="w-7 shrink-0 text-right tabular-nums text-bronze">{log.turn}</span>
-                <span>{log.message}</span>
+                <span>{logText(t, log.message)}</span>
               </li>
             ))}
-            {g.logs.length === 0 && <li className="text-ivory-2">Belum ada langkah.</li>}
+            {g.logs.length === 0 && <li className="text-ivory-2">{t.noMoves}</li>}
           </ol>
         </section>
 

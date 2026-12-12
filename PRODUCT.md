@@ -8,11 +8,11 @@ web
 
 ## Users
 
-Friends who speak Indonesian and play casually, face to face, on one shared laptop or tablet. They take turns on the same screen (hot-seat).
+Friends who speak Indonesian (and, since the English UI, anyone else) and play casually, face to face, on one shared laptop or tablet. They take turns on the same screen (hot-seat).
 
 ## Product Purpose
 
-Chess RPG is standard chess plus RPG-style skills. Each piece type has one active skill, and using it costs energy and starts a cooldown. A player earns 1 energy per turn and gets one skill use per turn. Success means two friends finish a match that feels like chess but has tactical surprises plain chess doesn't have.
+Catur Sakti is standard chess plus RPG-style skills. Each piece type has one active skill, and using it costs energy and starts a cooldown. A player earns 1 energy per turn and gets one skill use per turn. Success means two friends finish a match that feels like chess but has tactical surprises plain chess doesn't have.
 
 ## Positioning
 
@@ -36,8 +36,8 @@ The skill layer sits on top of the full standard rules: legal-move checking, che
 
 ## Brand Commitments
 
-- Name: Chess RPG.
-- All on-screen text and the move log stay in **Indonesian**.
+- Name: **Catur Sakti** (renamed from "Chess RPG" on 2026-12-12), with "Chess RPG" as the genre subtitle. Technical identifiers (package name, localStorage keys, PeerJS room prefix) keep `chess-rpg`/`skillChess` so saves and online rooms stay compatible.
+- All on-screen text and the move log exist in **Indonesian and English**. The default follows the browser language (Indonesian browsers get Indonesian, everyone else English), and the player can switch at any time; the choice is remembered. Indonesian stays the primary language.
 
 ## Evidence on Hand
 

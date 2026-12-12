@@ -5,6 +5,7 @@ import { applyAction, BoardState, cannotMate, positionKey } from "@/utils/action
 import { getStrictValidMoves } from "@/utils/chessLogic";
 import { chooseBotAction } from "@/utils/bot";
 import { getInitialBoard } from "@/lib/constants";
+import { DICTS, logText, type LogKey } from "@/lib/i18n";
 
 const empty = (): BoardState => Array.from({ length: 8 }, () => Array(8).fill(null));
 const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Piece => ({
@@ -134,5 +135,13 @@ const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Pi
   assert.ok(chooseBotAction(getInitialBoard() as BoardState, "black", 10, null, "hard", 10));
   console.log(`bot Sulit dari posisi awal: ${Date.now() - t} ms`);
 }
+
+// 11. Semua catatan laga punya teks di kedua bahasa
+for (const d of Object.values(DICTS))
+  for (const k of Object.keys(d.log) as LogKey[]) {
+    const text = logText(d, { k, c: "white", p: "knight", c2: "black", p2: "pawn", n: 2, s: "Holy Beam", r: "draw", i: true });
+    assert.ok(!text.includes("undefined"), text);
+  }
+assert.deepEqual(Object.keys(DICTS.id.log).sort(), Object.keys(DICTS.en.log).sort());
 
 console.log("selfcheck OK");

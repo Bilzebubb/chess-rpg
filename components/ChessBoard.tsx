@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { Piece, Position, PlayerColor, PromotionState } from "@/types";
 import type { Trail } from "@/hooks/useChessEngine";
 import { PieceIcon } from "./PieceIcon";
-import { PIECE_NAME_ID } from "@/utils/actions";
+import { useLang } from "@/lib/i18n";
 
 interface ChessBoardProps {
   board: (Piece | null)[][];
@@ -34,6 +34,7 @@ export const ChessBoard = ({
   onSquareClick,
   onSelectPromotion,
 }: ChessBoardProps) => {
+  const { t } = useLang();
   const has = (list: Position[], r: number, c: number) => list.some((m) => m.row === r && m.col === c);
   // Indeks baris/kolom papan dalam urutan tampil; data papan sendiri tidak pernah dibalik
   const order = flipped ? [7, 6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6, 7];
@@ -76,7 +77,7 @@ export const ChessBoard = ({
                   type="button"
                   key={`${r}-${c}`}
                   onClick={() => onSquareClick(r, c)}
-                  aria-label={`${FILES[c]}${8 - r}${piece ? `, ${PIECE_NAME_ID[piece.type].toLowerCase()} ${piece.color === "white" ? "putih" : "hitam"}` : ""}${invincible ? ", kebal" : ""}${isMove || isSkillTarget ? ", bisa dituju" : ""}${isTrailFrom || isTrailTo ? ", langkah terakhir" : ""}`}
+                  aria-label={`${FILES[c]}${8 - r}${piece ? `, ${t.pieceOf(piece.type, piece.color).toLowerCase()}` : ""}${invincible ? t.sqInvincible : ""}${isMove || isSkillTarget ? t.sqTarget : ""}${isTrailFrom || isTrailTo ? t.sqLast : ""}`}
                   aria-pressed={isSelected}
                   className={`relative flex items-center justify-center aspect-square cursor-pointer focus-visible:z-30 focus-visible:outline-offset-[-3px]
                     ${kingInDanger ? "bg-danger" : isDark ? "bg-sq-dark" : "bg-sq-light"}
@@ -126,9 +127,9 @@ export const ChessBoard = ({
 
           {promotionState && (
             <div className="absolute inset-0 z-40 flex items-center justify-center bg-pendopo/80">
-              <div role="dialog" aria-label="Promosi pion" className="bg-teak-2 frame-carved p-4 sm:p-6 text-center">
+              <div role="dialog" aria-label={t.promotionDialog} className="bg-teak-2 frame-carved p-4 sm:p-6 text-center">
                 <h3 className="font-display text-2xl text-ivory mb-4">
-                  {canPromote ? "Pion naik pangkat menjadi..." : "Lawan sedang memilih promosi..."}
+                  {canPromote ? t.promoteTo : t.oppPromoting}
                 </h3>
                 {canPromote && (
                   <div className="flex gap-2 sm:gap-3">
@@ -140,7 +141,7 @@ export const ChessBoard = ({
                         className="flex flex-col items-center gap-1 w-16 sm:w-20 py-2 bg-sq-light hover:bg-prada-pale border-2 border-bronze"
                       >
                         <PieceIcon type={type} color={promotionState.color} className="size-12" />
-                        <span className="text-xs font-bold text-teak">{PIECE_NAME_ID[type]}</span>
+                        <span className="text-xs font-bold text-teak">{t.piece[type]}</span>
                       </button>
                     ))}
                   </div>

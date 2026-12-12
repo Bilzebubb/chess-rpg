@@ -33,7 +33,6 @@ const worstHanging = (board: BoardState, color: PlayerColor) => {
 };
 
 export type BotLevel = "easy" | "normal" | "hard";
-export const BOT_LEVEL_LABEL: Record<BotLevel, string> = { easy: "Mudah", normal: "Normal", hard: "Sulit" };
 
 const legalActions = (board: BoardState, color: PlayerColor, energy: number, lastMove: LastMove | null) => {
   const actions: Action[] = [];

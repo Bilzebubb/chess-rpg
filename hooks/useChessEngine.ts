@@ -17,12 +17,11 @@ import {
   PromotionType,
   applyAction,
   cannotMate,
-  colorName,
   positionKey,
   hasAnyLegalMove,
-  PIECE_NAME_ID,
 } from "@/utils/actions";
 import { BotLevel, chooseBotAction } from "@/utils/bot";
+import type { LogMsg } from "@/lib/i18n";
 import { useSound } from "./useSound";
 import { NetMessage, RequestKind, useOnlineMatch } from "./useOnlineMatch";
 
@@ -30,7 +29,6 @@ export type GameMode = "local" | "bot" | "online";
 /** Jejak aksi terakhir untuk ditandai di papan; `moved` = bidak berpindah dari `from` ke `to` (dianimasikan). */
 export type Trail = { from: Position; to: Position | null; moved: boolean };
 export type PendingRequest = { kind: RequestKind; by: "me" | "them" };
-export const REQUEST_LABEL: Record<RequestKind, string> = { draw: "seri", restart: "main lagi", undo: "undo" };
 
 interface Snapshot {
   board: BoardState;
@@ -120,7 +118,7 @@ export const useChessEngine = () => {
     setSelectedPos(null);
     setValidMoves([]);
     setActiveSkillMode(false);
-    setLogs([{ id: Math.random().toString(), message: "Pertempuran dimulai.", turn: 1 }]);
+    setLogs([{ id: Math.random().toString(), message: { k: "start" }, turn: 1 }]);
     setLastMove(null);
     setGameStatus("playing");
     setWinner(null);
@@ -208,7 +206,7 @@ export const useChessEngine = () => {
     return () => clearInterval(id);
   }, [screen, turn, gameStatus, promotionState, timeLimit, clockPaused, board, playSound]);
 
-  const addLog = (message: string) =>
+  const addLog = (message: LogMsg) =>
     setLogs((prev) => [{ id: Math.random().toString(), message, turn: turnCount }, ...prev]);
 
   const saveSnapshot = () =>
@@ -246,7 +244,7 @@ export const useChessEngine = () => {
     clearSelection();
   };
 
-  const endGame = (status: GameStatus, win: PlayerColor | null, message: string) => {
+  const endGame = (status: GameStatus, win: PlayerColor | null, message: LogMsg) => {
     clearSelection();
     setGameStatus(status);
     setWinner(win);
@@ -291,22 +289,22 @@ export const useChessEngine = () => {
     setHalfmove(newHalfmove);
 
     if (checkInsufficientMaterial(updatedBoard))
-      return endGame("draw", null, `SERI! Bidak tidak cukup untuk skakmat.`);
+      return endGame("draw", null, { k: "insufficient" });
 
     const nextIsCheck = isKingInCheck(updatedBoard, nextTurn, newLastMove);
     if (!hasAnyLegalMove(updatedBoard, nextTurn, newLastMove)) {
       if (nextIsCheck) {
-        endGame("checkmate", turn, `SKAKMAT! ${colorName(turn)} Menang!`);
+        endGame("checkmate", turn, { k: "checkmate", c: turn });
         playSound("gong");
-      } else endGame("stalemate", null, `STALEMATE! Permainan berakhir seri.`);
+      } else endGame("stalemate", null, { k: "stalemate" });
     } else if (newPositions.filter((k) => k === key).length >= 3) {
-      endGame("draw", null, `SERI! Posisi yang sama terulang 3 kali.`);
+      endGame("draw", null, { k: "repetition" });
       playSound("gong");
     } else if (newHalfmove >= 100) {
-      endGame("draw", null, `SERI! 50 langkah tanpa makan atau gerak pion.`);
+      endGame("draw", null, { k: "fifty" });
       playSound("gong");
     } else if (nextIsCheck) {
-      addLog(`SKAK! Raja ${colorName(nextTurn)} dalam bahaya.`);
+      addLog({ k: "check", c: nextTurn });
       playSound("check");
     }
     setTurn(nextTurn);
@@ -352,7 +350,7 @@ export const useChessEngine = () => {
     const newBoard = board.map((r) => [...r]);
     const { row, col } = promotionState;
     newBoard[row][col] = { ...newBoard[row][col]!, type };
-    addLog(`Pion naik pangkat menjadi ${PIECE_NAME_ID[type]}!`);
+    addLog({ k: "promote", p: type });
     playSound("buff");
     setPromotionState(null);
     endTurn(newBoard, lastMove, true);
@@ -362,14 +360,14 @@ export const useChessEngine = () => {
     if (gameStatus !== "playing") return;
     const loser = mode === "local" ? turn : fromNetwork ? other(myColor) : myColor;
     if (mode === "online" && !fromNetwork) online.send({ t: "resign" });
-    endGame("resign", other(loser), `${colorName(loser)} Menyerah!`);
+    endGame("resign", other(loser), { k: "resign", c: loser });
     playSound("gong");
   };
 
   const offerDraw = () => {
     if (mode === "online") return sendRequest("draw");
     if (gameStatus !== "playing") return;
-    endGame("draw", null, `Permainan disepakati Seri!`);
+    endGame("draw", null, { k: "drawAgreed" });
     playSound("buff");
   };
 
@@ -398,14 +396,14 @@ export const useChessEngine = () => {
 
   const applyAgreed = (kind: RequestKind, requester: PlayerColor) => {
     if (kind === "draw") {
-      endGame("draw", null, `Permainan disepakati Seri!`);
+      endGame("draw", null, { k: "drawAgreed" });
       playSound("buff");
     } else if (kind === "restart") {
       initGame(timeLimit);
       playSound("buff");
     } else {
       restoreSnapshot(undoIndexFor(requester));
-      addLog(`Undo disetujui: ${colorName(requester)} mengulang langkahnya.`);
+      addLog({ k: "undoAgreed", c: requester });
     }
   };
 
@@ -415,7 +413,7 @@ export const useChessEngine = () => {
     clearSelection();
     setRequest({ kind, by: "me" });
     online.send({ t: "req", kind });
-    addLog(`Menunggu persetujuan lawan untuk ${REQUEST_LABEL[kind]}.`);
+    addLog({ k: "waitReq", r: kind });
   }
 
   const answerRequest = (ok: boolean) => {
@@ -423,7 +421,7 @@ export const useChessEngine = () => {
     online.send({ t: "answer", kind: request.kind, ok });
     setRequest(null);
     if (ok) applyAgreed(request.kind, other(myColor));
-    else addLog(`Kamu menolak ajakan ${REQUEST_LABEL[request.kind]}.`);
+    else addLog({ k: "youDeclined", r: request.kind });
   };
 
   useEffect(() => {
@@ -445,7 +443,7 @@ export const useChessEngine = () => {
       } else if (m.t === "answer" && request?.by === "me" && request.kind === m.kind) {
         setRequest(null);
         if (m.ok) applyAgreed(m.kind, myColor);
-        else addLog(`Lawan menolak ajakan ${REQUEST_LABEL[m.kind]}.`);
+        else addLog({ k: "theyDeclined", r: m.kind });
       }
       else if (m.t === "ready" && isHostRef.current) {
         const guestColor = other(hostColorRef.current);
@@ -457,7 +455,7 @@ export const useChessEngine = () => {
             history, promotionState,
           };
           online.send({ t: "hello", guestColor, time: timeLimit, state });
-          addLog("Lawan tersambung lagi.");
+          addLog({ k: "oppBack" });
         } else {
           enterOnline(hostColorRef.current, hostTimeRef.current);
           online.send({ t: "hello", guestColor, time: hostTimeRef.current });
@@ -474,7 +472,7 @@ export const useChessEngine = () => {
           setPromotionState(m.state.promotionState ?? null);
           setRequest(null);
           setScreen("game");
-          addLog("Tersambung lagi dengan lawan.");
+          addLog({ k: "meBack" });
         } else enterOnline(m.guestColor, time);
       }
     };

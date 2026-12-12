@@ -13,7 +13,8 @@ const figtree = Figtree({
   subsets: ["latin"],
 });
 
-const description = "Catur dengan skill RPG: main berdua, lawan Bot, atau online.";
+const title = "Catur Sakti · Chess RPG";
+const description = "Catur dengan skill RPG: main berdua, lawan Bot, atau online. Tersedia dalam bahasa Indonesia dan Inggris.";
 
 // URL absolut untuk gambar pratinjau link. Di Vercel diambil otomatis dari domain produksi;
 // di hosting lain isi SITE_URL (mis. https://chess-rpg.contoh.com) saat build.
@@ -25,17 +26,17 @@ const siteUrl =
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Chess RPG",
+  title,
   description,
   openGraph: {
-    title: "Chess RPG",
+    title,
     description,
     type: "website",
     locale: "id_ID",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Chess RPG",
+    title,
     description,
   },
 };

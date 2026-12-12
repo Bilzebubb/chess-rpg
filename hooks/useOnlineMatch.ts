@@ -17,6 +17,7 @@ export type NetMessage =
 
 export type RequestKind = "draw" | "restart" | "undo";
 
+export type OnlineError = "lost" | "notFound" | "failed"; // diterjemahkan di UI (onlineError)
 export type OnlineStatus = "idle" | "waiting" | "connecting" | "connected" | "reconnecting" | "error";
 
 const PREFIX = "chess-rpg-skill-";
@@ -35,7 +36,7 @@ export const useOnlineMatch = (
 ) => {
   const [status, setStatus] = useState<OnlineStatus>("idle");
   const [code, setCode] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<OnlineError | null>(null);
   const peerRef = useRef<PeerType | null>(null);
   const connRef = useRef<DataConnection | null>(null);
   const joinRef = useRef<string | null>(null); // kode room yang pernah tersambung (tamu), untuk sambung ulang
@@ -60,7 +61,7 @@ export const useOnlineMatch = (
 
   useEffect(() => leave, [leave]);
 
-  const fail = (msg: string) => {
+  const fail = (msg: OnlineError) => {
     clearTimeout(retryTimer.current);
     clearInterval(pingTimer.current);
     setError(msg);
@@ -68,7 +69,7 @@ export const useOnlineMatch = (
   };
 
   const reconnect = () => {
-    if (retryRef.current++ >= MAX_RETRY) return fail("Lawan terputus.");
+    if (retryRef.current++ >= MAX_RETRY) return fail("lost");
     setStatus("reconnecting");
     retryTimer.current = window.setTimeout(() => {
       const peer = peerRef.current;
@@ -93,7 +94,7 @@ export const useOnlineMatch = (
     conn.close();
     if (isHost) setStatus("reconnecting"); // tunggu tamu menyambung lagi
     else if (joinRef.current) reconnect();
-    else fail("Koneksi gagal. Coba lagi.");
+    else fail("failed");
   };
 
   const wire = (conn: DataConnection, isHost: boolean) => {
@@ -131,7 +132,7 @@ export const useOnlineMatch = (
     const peer = myCode ? new Peer(PREFIX + myCode) : new Peer();
     peerRef.current = peer;
     peer.on("error", (e) => {
-      if (!liveRef.current) return fail(e.type === "peer-unavailable" ? "Room tidak ditemukan." : "Koneksi gagal. Coba lagi.");
+      if (!liveRef.current) return fail(e.type === "peer-unavailable" ? "notFound" : "failed");
       // Di tengah laga: room yang belum terjangkau berarti tamu mencoba lagi; gangguan lain ditangani "disconnected"
       const c = connRef.current;
       if (joinRef.current && c && !c.open) lost(c, false);

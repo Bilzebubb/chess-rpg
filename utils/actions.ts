@@ -1,7 +1,8 @@
-import { Piece, Position, PlayerColor, LastMove, PieceType } from "@/types";
+import { Piece, Position, PlayerColor, LastMove } from "@/types";
 import { SKILLS } from "@/lib/constants";
 import { isMinorPiece, validateSkillTarget } from "./skillValidation";
 import { getStrictValidMoves, isKingInCheck } from "./chessLogic";
+import type { LogMsg } from "@/lib/i18n";
 
 export type BoardState = (Piece | null)[][];
 export type SoundType = "move" | "capture" | "skill" | "error" | "buff" | "check" | "gong";
@@ -13,7 +14,7 @@ export type Action =
 
 export interface ActionResult {
   board: BoardState;
-  logs: string[];
+  logs: LogMsg[];
   sound: SoundType;
   lastMove: LastMove | null;
   energyCost: number;
@@ -27,17 +28,6 @@ const BLESSING_DURATION = 2; // kebal 1 turn lawan
 export const isInvincible = (p: Piece | null) =>
   !!p?.buffs.some((b) => b.type === "invincible");
 
-export const colorName = (c: PlayerColor) => (c === "white" ? "Putih" : "Hitam");
-export const PIECE_NAME_ID: Record<PieceType, string> = {
-  pawn: "Pion",
-  knight: "Kuda",
-  bishop: "Gajah",
-  rook: "Benteng",
-  queen: "Ratu",
-  king: "Raja",
-};
-const formatName = (color: PlayerColor, type: PieceType) =>
-  `${PIECE_NAME_ID[type]} ${colorName(color)}`;
 
 const promote = (board: BoardState, pos: Position, promo?: PromotionType) => {
   const pawn = board[pos.row][pos.col];
@@ -60,7 +50,7 @@ export const applyAction = (
   const attacker = board[from.row]?.[from.col];
   if (!attacker || attacker.color !== turn) return null;
   const newBoard = board.map((r) => [...r]);
-  const logs: string[] = [];
+  const logs: LogMsg[] = [];
 
   if (action.t === "move") {
     const { to } = action;
@@ -68,11 +58,11 @@ export const applyAction = (
       return null;
     const target = newBoard[to.row][to.col];
     let sound: SoundType = "move";
-    let log = `${formatName(attacker.color, attacker.type)} bergerak.`;
+    let log: LogMsg = { k: "move", p: attacker.type, c: turn };
 
     if (attacker.type === "pawn" && to.col !== from.col && !target) {
       newBoard[from.row][to.col] = null;
-      log = `En Passant! Pion ${colorName(turn)} memakan pion lawan!`;
+      log = { k: "enPassant", c: turn };
       sound = "capture";
     } else if (attacker.type === "king" && Math.abs(to.col - from.col) === 2) {
       const kingside = to.col > from.col;
@@ -82,15 +72,15 @@ export const applyAction = (
         hasMoved: true,
       };
       newBoard[to.row][rookFrom] = null;
-      log = `Raja ${colorName(turn)} melakukan Rokade!`;
+      log = { k: "castle", c: turn };
       sound = "buff";
     } else if (target) {
-      log = `${formatName(attacker.color, attacker.type)} memakan ${formatName(target.color, target.type)}!`;
+      log = { k: "capture", p: attacker.type, c: turn, p2: target.type, c2: target.color };
       sound = "capture";
     }
 
     // Kekebalan hilang begitu bidak bergerak, agar bidak kebal tidak bisa menyerbu tanpa risiko
-    if (isInvincible(attacker)) log += " (kekebalan hilang)";
+    if (isInvincible(attacker)) log.i = true;
     newBoard[to.row][to.col] = {
       ...attacker,
       hasMoved: true,
@@ -118,7 +108,7 @@ export const applyAction = (
   if (skill.targetType === "instant") {
     if (attacker.type === "rook") {
       self.buffs.push({ type: "invincible", duration: FORTRESS_DURATION });
-      logs.push(`Fortress! Benteng ${colorName(turn)} kebal 2 giliran lawan.`);
+      logs.push({ k: "fortress", c: turn });
       sound = "buff";
     } else {
       let hits = 0;
@@ -131,7 +121,7 @@ export const applyAction = (
             hits++;
           }
         }
-      logs.push(`Royal Fury! Menghancurkan ${hits} bidak kecil musuh.`);
+      logs.push({ k: "fury", n: hits });
     }
     newBoard[from.row][from.col] = self;
   } else {
@@ -145,7 +135,7 @@ export const applyAction = (
         buffs: self.buffs.filter((b) => b.type !== "invincible"),
       };
       newBoard[from.row][from.col] = null;
-      logs.push(`Charge! Pion maju 2 kotak.`);
+      logs.push({ k: "charge" });
       sound = "move";
       promotion = promote(newBoard, to, action.promo);
     } else if (attacker.type === "king") {
@@ -154,11 +144,11 @@ export const applyAction = (
         buffs: [...target!.buffs, { type: "invincible", duration: BLESSING_DURATION }],
       };
       newBoard[from.row][from.col] = self;
-      logs.push(`Blessing! ${formatName(target!.color, target!.type)} diberkati kekebalan.`);
+      logs.push({ k: "blessing", p2: target!.type, c2: target!.color });
       sound = "buff";
     } else {
       newBoard[to.row][to.col] = null;
-      logs.push(`${skill.name} menghancurkan ${formatName(target!.color, target!.type)}!`);
+      logs.push({ k: "destroy", s: skill.name, p2: target!.type, c2: target!.color });
       sound = "capture";
       newBoard[from.row][from.col] = self;
     }

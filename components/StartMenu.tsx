@@ -4,7 +4,9 @@ import { DEFAULT_TIME, type GameMode, type StartOptions } from "@/hooks/useChess
 import type { BotLevel } from "@/utils/bot";
 import { AudioToggles } from "./AudioToggles";
 import { HowToPlay } from "./HowToPlay";
-import type { OnlineStatus } from "@/hooks/useOnlineMatch";
+import { LangToggle } from "./LangToggle";
+import { APP_NAME, APP_SUBTITLE, useLang } from "@/lib/i18n";
+import type { OnlineError, OnlineStatus } from "@/hooks/useOnlineMatch";
 import type { PlayerColor } from "@/types";
 import { PieceIcon } from "./PieceIcon";
 
@@ -16,35 +18,19 @@ interface Props {
   online: {
     status: OnlineStatus;
     code: string | null;
-    error: string | null;
+    error: OnlineError | null;
     host: (color: PlayerColor, time: number | null) => void;
     join: (code: string) => void;
     leave: () => void;
   };
 }
 
-const MODES: { id: GameMode; label: string; note: string; Icon: typeof Users }[] = [
-  { id: "local", label: "Berdua", note: "Dua pemain bergantian di perangkat ini.", Icon: Users },
-  { id: "bot", label: "Lawan Bot", note: "Pilih warnamu dan tingkat kesulitan bot.", Icon: Bot },
-  { id: "online", label: "Online", note: "Main dengan teman lewat kode room, pilih warnamu.", Icon: Wifi },
+const MODES: { id: GameMode; Icon: typeof Users }[] = [
+  { id: "local", Icon: Users },
+  { id: "bot", Icon: Bot },
+  { id: "online", Icon: Wifi },
 ];
-
-const TIME_OPTIONS = [
-  { v: "180", label: "3 menit" },
-  { v: "300", label: "5 menit" },
-  { v: String(DEFAULT_TIME), label: "10 menit" },
-  { v: "none", label: "Tanpa jam" },
-] as const;
-const COLOR_OPTIONS = [
-  { v: "white", label: "Putih" },
-  { v: "black", label: "Hitam" },
-  { v: "random", label: "Acak" },
-] as const;
-const LEVEL_OPTIONS = [
-  { v: "easy", label: "Mudah" },
-  { v: "normal", label: "Normal" },
-  { v: "hard", label: "Sulit" },
-] as const;
+const TIME_VALUES = ["180", "300", String(DEFAULT_TIME), "none"];
 
 const pickColor = (c: PlayerColor | "random"): PlayerColor =>
   c === "random" ? (Math.random() < 0.5 ? "white" : "black") : c;
@@ -90,7 +76,15 @@ const modeBtn =
 export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }: Props) => {
   const [showOnline, setShowOnline] = useState(false);
   const [setup, setSetup] = useState<"local" | "bot" | null>(null);
-  const [timeChoice, setTimeChoice] = useState<(typeof TIME_OPTIONS)[number]["v"]>(String(DEFAULT_TIME) as "600");
+  const { t } = useLang();
+  const [timeChoice, setTimeChoice] = useState(String(DEFAULT_TIME));
+  const TIME_OPTIONS = TIME_VALUES.map((v) => ({ v, label: v === "none" ? t.noClock : t.minutes(Number(v) / 60) }));
+  const COLOR_OPTIONS = [
+    { v: "white", label: t.color.white },
+    { v: "black", label: t.color.black },
+    { v: "random", label: t.random },
+  ] as const;
+  const LEVEL_OPTIONS = (["easy", "normal", "hard"] as const).map((v) => ({ v, label: t.level[v] }));
   const [botColor, setBotColor] = useState<PlayerColor | "random">("white");
   const [level, setLevel] = useState<BotLevel>("normal");
   const time = timeChoice === "none" ? null : Number(timeChoice);
@@ -117,35 +111,37 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
           <PieceIcon type="king" color="white" className="size-14" />
           <PieceIcon type="king" color="black" className="size-14" />
         </div>
-        <h1 className="font-display text-5xl text-center text-ivory">Chess RPG</h1>
-        <p className="text-center text-ivory-2 mt-2 mb-4">Catur penuh, ditambah satu skill untuk tiap bidak.</p>
-        <div className="flex justify-center mb-6">
+        <h1 className="font-display text-5xl text-center text-ivory">{APP_NAME}</h1>
+        <p className="text-center text-sm font-bold uppercase tracking-[0.3em] text-prada mt-1">{APP_SUBTITLE}</p>
+        <p className="text-center text-ivory-2 mt-2 mb-4">{t.tagline}</p>
+        <div className="flex flex-col items-center gap-2 mb-6">
+          <LangToggle />
           <AudioToggles />
         </div>
 
         {setup ? (
           <section aria-labelledby="setup-title" className="flex flex-col gap-4">
-            <h2 id="setup-title" className="font-display text-2xl text-ivory">{setup === "bot" ? "Lawan Bot" : "Berdua"}</h2>
+            <h2 id="setup-title" className="font-display text-2xl text-ivory">{t.mode[setup]}</h2>
             {setup === "bot" && (
               <>
-                <Choice legend="Warnamu" name="bot-color" options={COLOR_OPTIONS} value={botColor} onChange={setBotColor} />
-                <Choice legend="Tingkat kesulitan" name="bot-level" options={LEVEL_OPTIONS} value={level} onChange={setLevel} />
+                <Choice legend={t.yourColor} name="bot-color" options={COLOR_OPTIONS} value={botColor} onChange={setBotColor} />
+                <Choice legend={t.difficulty} name="bot-level" options={LEVEL_OPTIONS} value={level} onChange={setLevel} />
               </>
             )}
-            <Choice legend="Waktu tiap pemain" name="time" options={TIME_OPTIONS} value={timeChoice} onChange={setTimeChoice} />
+            <Choice legend={t.timePerPlayer} name="time" options={TIME_OPTIONS} value={timeChoice} onChange={setTimeChoice} />
             <button
               type="button"
               onClick={() => onStart(setup, { time, color: pickColor(botColor), level })}
               className="w-full min-h-14 flex items-center justify-center gap-2 bg-prada hover:bg-prada-2 text-teak font-bold text-lg"
             >
-              <Play size={20} aria-hidden /> Mulai laga
+              <Play size={20} aria-hidden /> {t.startGame}
             </button>
             <button
               type="button"
               onClick={() => setSetup(null)}
               className="self-start min-h-11 flex items-center gap-1 text-ivory-2 hover:text-ivory font-semibold"
             >
-              <ChevronLeft size={18} aria-hidden /> Kembali
+              <ChevronLeft size={18} aria-hidden /> {t.back}
             </button>
           </section>
         ) : !showOnline ? (
@@ -156,14 +152,14 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
                 onClick={onResume}
                 className="w-full min-h-14 flex items-center justify-center gap-2 bg-prada hover:bg-prada-2 text-teak font-bold text-lg"
               >
-                <Play size={20} aria-hidden /> Lanjutkan laga
+                <Play size={20} aria-hidden /> {t.resumeGame}
                 <span className="font-semibold text-base">({resumeLabel})</span>
               </button>
             )}
 
-            <h2 className="font-display text-xl text-prada mt-2">{canResume ? "Atau mulai laga baru" : "Pilih mode"}</h2>
+            <h2 className="font-display text-xl text-prada mt-2">{canResume ? t.orNewGame : t.chooseMode}</h2>
             <ul className="flex flex-col gap-2">
-              {MODES.map(({ id, label, note, Icon }) => (
+              {MODES.map(({ id, Icon }) => (
                 <li key={id}>
                   <button
                     type="button"
@@ -172,8 +168,8 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
                   >
                     <Icon size={24} className="shrink-0 text-prada" aria-hidden />
                     <span>
-                      <span className="block font-bold text-lg text-ivory">{label}</span>
-                      <span className="block text-sm text-ivory-2">{note}</span>
+                      <span className="block font-bold text-lg text-ivory">{t.mode[id]}</span>
+                      <span className="block text-sm text-ivory-2">{t.modeNote[id]}</span>
                     </span>
                   </button>
                 </li>
@@ -183,35 +179,35 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
           </div>
         ) : (
           <section aria-labelledby="online-title" className="flex flex-col gap-3">
-            <h2 id="online-title" className="font-display text-2xl text-ivory">Main Online</h2>
+            <h2 id="online-title" className="font-display text-2xl text-ivory">{t.playOnline}</h2>
 
             {online.status === "waiting" ? (
               <div className="bg-teak border-2 border-teak-3 p-4 text-center" role="status">
                 {online.code ? (
                   <>
-                    <p className="text-ivory-2">Bagikan kode ini ke temanmu, lalu tunggu dia bergabung.</p>
+                    <p className="text-ivory-2">{t.shareCode}</p>
                     <p className="mt-2 font-bold text-4xl text-prada-pale tracking-[0.25em] tabular-nums select-all">{online.code}</p>
                     <p className="mt-2 text-sm text-ivory-2">
-                      Kamu bermain sebagai <strong className="text-ivory">{hostColor === "white" ? "Putih" : "Hitam"}</strong>
-                      {colorChoice === "random" && " (hasil undian)"}.
+                      {t.youPlayAs} <strong className="text-ivory">{t.color[hostColor]}</strong>
+                      {colorChoice === "random" && t.drawnAtRandom}.
                     </p>
                   </>
                 ) : (
-                  <p className="text-ivory-2">Membuat room...</p>
+                  <p className="text-ivory-2">{t.creatingRoom}</p>
                 )}
               </div>
             ) : online.status === "connected" ? (
-              <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">Terhubung, menyiapkan laga...</p>
+              <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">{t.connectedSetup}</p>
             ) : online.status === "connecting" ? (
-              <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">Menghubungkan ke room...</p>
+              <p className="bg-teak border-2 border-teak-3 p-4 text-center text-ivory-2" role="status">{t.connectingRoom}</p>
             ) : (
               <>
-                <Choice legend="Warnamu di room baru" name="host-color" options={COLOR_OPTIONS} value={colorChoice} onChange={setColorChoice} />
-                <Choice legend="Waktu tiap pemain" name="host-time" options={TIME_OPTIONS} value={timeChoice} onChange={setTimeChoice} />
+                <Choice legend={t.colorNewRoom} name="host-color" options={COLOR_OPTIONS} value={colorChoice} onChange={setColorChoice} />
+                <Choice legend={t.timePerPlayer} name="host-time" options={TIME_OPTIONS} value={timeChoice} onChange={setTimeChoice} />
                 <button type="button" onClick={createRoom} className="w-full min-h-12 bg-prada hover:bg-prada-2 font-bold text-teak">
-                  Buat Room
+                  {t.createRoom}
                 </button>
-                <p className="text-center text-sm text-ivory-2">atau gabung ke room teman (warnamu mengikuti pilihan pembuat room)</p>
+                <p className="text-center text-sm text-ivory-2">{t.orJoin}</p>
                 <form
                   className="flex gap-2"
                   onSubmit={(e) => {
@@ -219,31 +215,31 @@ export const StartMenu = ({ canResume, resumeLabel, onResume, onStart, online }:
                     if (joinCode.trim()) online.join(joinCode);
                   }}
                 >
-                  <label htmlFor="join-code" className="sr-only">Kode room</label>
+                  <label htmlFor="join-code" className="sr-only">{t.roomCode}</label>
                   <input
                     id="join-code"
                     value={joinCode}
                     onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                    placeholder="Kode room"
+                    placeholder={t.roomCode}
                     maxLength={6}
                     autoComplete="off"
                     className="flex-1 min-w-0 min-h-12 bg-teak border-2 border-teak-3 focus:border-prada px-3 font-bold tracking-[0.2em] text-ivory placeholder:text-ivory-2/70 placeholder:tracking-normal placeholder:font-normal"
                   />
                   <button type="submit" className="min-h-12 px-5 bg-rancak border-2 border-prada hover:bg-rancak-2 font-bold text-ivory">
-                    Gabung
+                    {t.join}
                   </button>
                 </form>
               </>
             )}
 
-            {online.error && <p className="text-danger font-semibold" role="alert">{online.error}</p>}
+            {online.error && <p className="text-danger font-semibold" role="alert">{t.onlineError[online.error]}</p>}
 
             <button
               type="button"
               onClick={backFromOnline}
               className="self-start min-h-11 flex items-center gap-1 text-ivory-2 hover:text-ivory font-semibold"
             >
-              <ChevronLeft size={18} aria-hidden /> {online.status === "idle" || online.status === "error" ? "Kembali" : "Batalkan & kembali"}
+              <ChevronLeft size={18} aria-hidden /> {online.status === "idle" || online.status === "error" ? t.back : t.cancelBack}
             </button>
           </section>
         )}
