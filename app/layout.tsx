@@ -13,7 +13,7 @@ const figtree = Figtree({
   subsets: ["latin"],
 });
 
-const title = "Catur Sakti · Chess RPG";
+const title = "Catur Pusaka · Chess RPG";
 const description = "Catur dengan skill RPG: main berdua, lawan Bot, atau online. Tersedia dalam bahasa Indonesia dan Inggris.";
 
 // URL absolut untuk gambar pratinjau link. Di Vercel diambil otomatis dari domain produksi;

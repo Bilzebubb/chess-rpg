@@ -1,6 +1,6 @@
-# Catur Sakti
+# Catur Pusaka
 
-*Chess RPG.* "Sakti" is Indonesian for magically powerful: every piece has a power of its own.
+*Chess RPG.* A *pusaka* is a royal heirloom believed to hold supernatural power, like a sacred kris. Here every piece carries one, set in the world of a Javanese kingdom with gamelan music.
 
 Full chess with standard rules, plus one skill for every piece type. Skills cost energy, so every turn you choose: a normal chess move, or a skill.
 
@@ -13,14 +13,16 @@ Play **two players** on one device, **against a bot**, or **online** with a frie
 - On your turn you make one move **or** use one skill. Using a skill puts that piece on cooldown.
 - Clock: 3, 5 or 10 minutes per player, or no clock.
 
-| Piece | Skill | Energy | Cooldown | Effect |
+| Piece (Indonesian UI name) | Skill | Energy | Cooldown | Effect |
 |---|---|---|---|---|
-| Pawn | Charge | 2 | 3 | Instantly advance 2 squares forward. |
-| Knight | Leap Strike | 4 | 5 | Destroy 1 enemy minor piece in an L pattern without moving. |
-| Bishop | Holy Beam | 4 | 5 | Fire diagonally up to 3 squares, destroying the first enemy minor piece. |
-| Rook | Fortress | 4 | 5 | Invincible for 2 enemy turns; ends if the rook moves. |
-| Queen | Royal Fury | 7 | 8 | Destroy every enemy minor piece around the queen. |
-| King | Blessing | 3 | 5 | Make 1 allied piece (not the king) invincible for 1 enemy turn; ends if it moves. |
+| Prajurit (pawn) | Serbu | 2 | 3 | Instantly advance 2 squares forward. |
+| Kuda (knight) | Terjang | 4 | 5 | Destroy 1 enemy minor piece in an L pattern without moving. |
+| Resi (bishop) | Sinar Pusaka | 4 | 5 | Fire diagonally up to 3 squares, destroying the first enemy minor piece. |
+| Benteng (rook) | Lembu Sekilan | 4 | 5 | Invincible for 2 enemy turns; ends if the rook moves. |
+| Patih (queen) | Amuk | 7 | 8 | Destroy every enemy minor piece around the queen. |
+| Raja (king) | Restu Raja | 3 | 5 | Make 1 allied piece (not the king) invincible for 1 enemy turn; ends if it moves. |
+
+In the Indonesian interface the pieces use court titles (Prajurit, Resi, Patih); the English interface uses standard chess names. Skill names are the same in both.
 
 Balance rules: destroying skills only hit **minor pieces** (pawn, knight, bishop), invincible pieces can't be targeted, and a skill may never leave your own king in check.
 

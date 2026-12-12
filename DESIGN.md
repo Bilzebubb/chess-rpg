@@ -1,5 +1,5 @@
 ---
-name: Catur Sakti
+name: Catur Pusaka
 description: Chess with RPG skills, set in a lacquered-teak gamelan pendopo.
 colors:
   pendopo: "#1e110b"
@@ -134,7 +134,7 @@ components:
     padding: "2px 8px"
 ---
 
-# Design System: Catur Sakti
+# Design System: Catur Pusaka
 
 ## Overview
 
@@ -255,7 +255,7 @@ Solid, square, material.
 - **Skak badge:** danger fill, ebony bold 0.875rem sans, square, 2px 8px padding, set inline after the turn title.
 
 ### Cards / Containers
-- **Start menu:** the screen before the board. One centred teak-2 panel in the carved double frame (max 32rem): an ivory and an ebony king, the Marcellus "Catur Sakti" title with a small prada "Chess RPG" subtitle in spaced capitals, a one-line tagline, the language and sound toggles, then at most one gold button ("Lanjutkan laga" when a saved game exists, or "Buat Room" inside the Online panel) and the modes as full-width teak rows (prada icon, bold label, ivory-2 note) with a prada border on hover. Online joins and hosts inside the menu; the game starts when the room connects. The clock and the bot are paused while the menu is open.
+- **Start menu:** the screen before the board. One centred teak-2 panel in the carved double frame (max 32rem): an ivory and an ebony king, the Marcellus "Catur Pusaka" title with a small prada "Chess RPG" subtitle in spaced capitals, a one-line tagline, the language and sound toggles, then at most one gold button ("Lanjutkan laga" when a saved game exists, or "Buat Room" inside the Online panel) and the modes as full-width teak rows (prada icon, bold label, ivory-2 note) with a prada border on hover. Online joins and hosts inside the menu; the game starts when the room connects. The clock and the bot are paused while the menu is open.
 - **Last-move trail:** the from-square takes a prada tint at 25%, the to-square at 45% (also for skills, where the to-square is the target). The piece that travelled slides from its origin in 0.32s on the expo-out curve; reduced motion disables it.
 - **Request prompt (online consent):** inside the turn bar (or the end overlay for "main lagi"), a teak strip with a 2px prada border: the question in bold ivory, a gold "Setuju" and a teak "Tolak". While waiting for the opponent, the strip holds a single ivory-2 line.
 - **Confirmations (menyerah, leaving an online game):** inline strips with a 2px danger border and a danger-filled action button in ebony text ("Ya, menyerah", "Ya, keluar") next to a teak "Batal"; never a modal.

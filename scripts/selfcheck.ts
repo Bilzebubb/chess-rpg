@@ -18,7 +18,7 @@ const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Pi
   ...extra,
 });
 
-// 1. Leap Strike tidak boleh menghancurkan Raja
+// 1. Terjang tidak boleh menghancurkan Raja
 {
   const b = empty();
   b[7][4] = pc("king", "white");
@@ -37,7 +37,7 @@ const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Pi
   assert.ok(!getStrictValidMoves(b, { row: 4, col: 4 }).some((m) => m.row === 4 && m.col === 7));
 }
 
-// 3. Skill yang membiarkan Raja sendiri skak ditolak (pion terpaku diagonal di-Charge)
+// 3. Skill yang membiarkan Raja sendiri skak ditolak (pion terpaku diagonal di-Serbu)
 {
   const b2 = empty();
   b2[7][4] = pc("king", "white");
@@ -66,7 +66,7 @@ const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Pi
   assert.deepEqual(a && a.t === "move" && a.to, { row: 3, col: 6 });
 }
 
-// 6. Skill penghancur tidak bisa mengenai Ratu, dan Holy Beam maks 3 kotak
+// 6. Skill penghancur tidak bisa mengenai Ratu, dan Sinar Pusaka maks 3 kotak
 {
   const b = empty();
   b[7][1] = pc("king", "white");
@@ -139,7 +139,7 @@ const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Pi
 // 11. Semua catatan laga punya teks di kedua bahasa
 for (const d of Object.values(DICTS))
   for (const k of Object.keys(d.log) as LogKey[]) {
-    const text = logText(d, { k, c: "white", p: "knight", c2: "black", p2: "pawn", n: 2, s: "Holy Beam", r: "draw", i: true });
+    const text = logText(d, { k, c: "white", p: "knight", c2: "black", p2: "pawn", n: 2, s: "Sinar Pusaka", r: "draw", i: true });
     assert.ok(!text.includes("undefined"), text);
   }
 assert.deepEqual(Object.keys(DICTS.id.log).sort(), Object.keys(DICTS.en.log).sort());

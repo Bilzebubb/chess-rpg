@@ -37,37 +37,37 @@ export const getInitialBoard = () => generateInitialBoard();
 
 export const SKILLS: Record<PieceType, SkillDef> = {
   pawn: {
-    name: "Charge",
+    name: "Serbu",
     cost: 2,
     cooldown: 3,
     targetType: "empty",
   },
   knight: {
-    name: "Leap Strike",
+    name: "Terjang",
     cost: 4,
     cooldown: 5,
     targetType: "enemy",
   },
   bishop: {
-    name: "Holy Beam",
+    name: "Sinar Pusaka",
     cost: 4,
     cooldown: 5,
     targetType: "enemy",
   },
   rook: {
-    name: "Fortress",
+    name: "Lembu Sekilan",
     cost: 4,
     cooldown: 5,
     targetType: "instant",
   },
   queen: {
-    name: "Royal Fury",
+    name: "Amuk",
     cost: 7,
     cooldown: 8,
     targetType: "instant",
   },
   king: {
-    name: "Blessing",
+    name: "Restu Raja",
     cost: 3,
     cooldown: 5,
     targetType: "ally",

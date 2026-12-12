@@ -8,7 +8,7 @@ export type PieceType =
   | "queen"
   | "king";
 export type PlayerColor = "white" | "black";
-export type BuffType = "invincible"; // Untuk Fortress dan Blessing
+export type BuffType = "invincible"; // Untuk Lembu Sekilan dan Restu Raja
 export type SkillTargetType = "instant" | "enemy" | "ally" | "empty";
 export type GameStatus =
   | "playing"

@@ -187,7 +187,7 @@ export const getStrictValidMoves = (
           piece.type === "pawn" &&
           end.col !== start.col &&
           clonedBoard[end.row][end.col] === null;
-        // Bidak kebal (Fortress/Blessing) tidak bisa dimakan
+        // Bidak kebal (Lembu Sekilan/Restu Raja) tidak bisa dimakan
         const captured = isEnPassant
           ? clonedBoard[start.row][end.col]
           : clonedBoard[end.row][end.col];

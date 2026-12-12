@@ -4,7 +4,7 @@ import type { PieceType, PlayerColor } from "@/types";
 import type { RequestKind } from "@/hooks/useOnlineMatch";
 
 export type Lang = "id" | "en";
-export const APP_NAME = "Catur Sakti";
+export const APP_NAME = "Catur Pusaka";
 export const APP_SUBTITLE = "Chess RPG"; // keterangan genre di bawah nama
 
 /** Catatan laga disimpan sebagai kode + parameter, agar ikut berganti saat bahasa diganti. */
@@ -25,7 +25,7 @@ export type LogMsg = {
 };
 
 const ID_COLOR = { white: "Putih", black: "Hitam" };
-const ID_PIECE: Record<PieceType, string> = { pawn: "Pion", knight: "Kuda", bishop: "Gajah", rook: "Benteng", queen: "Ratu", king: "Raja" };
+const ID_PIECE: Record<PieceType, string> = { pawn: "Prajurit", knight: "Kuda", bishop: "Resi", rook: "Benteng", queen: "Patih", king: "Raja" };
 const ID_REQ: Record<RequestKind, string> = { draw: "seri", restart: "main lagi", undo: "undo" };
 const idOf = (p?: PieceType, c?: PlayerColor) => `${ID_PIECE[p!]} ${ID_COLOR[c!]}`;
 
@@ -43,22 +43,22 @@ const id = {
   level: { easy: "Mudah", normal: "Normal", hard: "Sulit" },
   skillDesc: {
     pawn: "Maju 2 kotak ke depan secara instan.",
-    knight: "Menghancurkan 1 bidak kecil musuh (pion, kuda, gajah) di pola L tanpa berpindah.",
+    knight: "Menghancurkan 1 bidak kecil musuh (prajurit, kuda, resi) di pola L tanpa berpindah.",
     bishop: "Menembak diagonal maks. 3 kotak. Menghancurkan bidak kecil musuh pertama di jalur.",
     rook: "Kebal selama 2 giliran lawan. Kekebalan hilang jika benteng bergerak.",
-    queen: "Menghancurkan semua bidak kecil musuh di sekeliling ratu (radius 1 kotak).",
+    queen: "Menghancurkan semua bidak kecil musuh di sekeliling patih (radius 1 kotak).",
     king: "1 bidak teman (bukan raja) kebal selama 1 giliran lawan. Hilang jika bidak itu bergerak.",
   } as Record<PieceType, string>,
   log: {
     start: () => "Pertempuran dimulai.",
     move: (m) => `${idOf(m.p, m.c)} bergerak.`,
     capture: (m) => `${idOf(m.p, m.c)} memakan ${idOf(m.p2, m.c2)}!`,
-    enPassant: (m) => `En Passant! Pion ${ID_COLOR[m.c!]} memakan pion lawan!`,
+    enPassant: (m) => `En Passant! Prajurit ${ID_COLOR[m.c!]} memakan prajurit lawan!`,
     castle: (m) => `Raja ${ID_COLOR[m.c!]} melakukan Rokade!`,
-    fortress: (m) => `Fortress! Benteng ${ID_COLOR[m.c!]} kebal 2 giliran lawan.`,
-    fury: (m) => `Royal Fury! Menghancurkan ${m.n} bidak kecil musuh.`,
-    charge: () => "Charge! Pion maju 2 kotak.",
-    blessing: (m) => `Blessing! ${idOf(m.p2, m.c2)} diberkati kekebalan.`,
+    fortress: (m) => `Lembu Sekilan! Benteng ${ID_COLOR[m.c!]} kebal 2 giliran lawan.`,
+    fury: (m) => `Amuk! Menghancurkan ${m.n} bidak kecil musuh.`,
+    charge: () => "Serbu! Prajurit maju 2 kotak.",
+    blessing: (m) => `Restu Raja! ${idOf(m.p2, m.c2)} diberkati kekebalan.`,
     destroy: (m) => `${m.s} menghancurkan ${idOf(m.p2, m.c2)}!`,
     insufficient: () => "SERI! Bidak tidak cukup untuk skakmat.",
     checkmate: (m) => `SKAKMAT! ${ID_COLOR[m.c!]} Menang!`,
@@ -66,7 +66,7 @@ const id = {
     repetition: () => "SERI! Posisi yang sama terulang 3 kali.",
     fifty: () => "SERI! 50 langkah tanpa makan atau gerak pion.",
     check: (m) => `SKAK! Raja ${ID_COLOR[m.c!]} dalam bahaya.`,
-    promote: (m) => `Pion naik pangkat menjadi ${ID_PIECE[m.p!]}!`,
+    promote: (m) => `Prajurit naik pangkat menjadi ${ID_PIECE[m.p!]}!`,
     resign: (m) => `${ID_COLOR[m.c!]} Menyerah!`,
     drawAgreed: () => "Permainan disepakati Seri!",
     undoAgreed: (m) => `Undo disetujui: ${ID_COLOR[m.c!]} mengulang langkahnya.`,
@@ -119,10 +119,11 @@ const id = {
   howTo: "Cara main",
   howToRules: [
     "Semua aturan catur berlaku: skak, skakmat, rokade, en passant, promosi.",
+    "Prajurit = pion, Resi = gajah, Patih = ratu (menteri). Raja, Kuda dan Benteng tetap.",
     "Tiap pemain mulai dengan 3 energi, dapat +1 di awal gilirannya, maksimal 10.",
     "Dalam satu giliran kamu menjalankan satu langkah atau satu skill.",
     "Pilih bidakmu, lalu tekan tombol skill di panel. Setelah dipakai, skill bidak itu menunggu cooldown.",
-    "Skill penghancur hanya bisa mengenai bidak kecil (pion, kuda, gajah). Raja tidak bisa dihancurkan skill.",
+    "Skill penghancur hanya bisa mengenai bidak kecil (prajurit, kuda, resi). Raja tidak bisa dihancurkan skill.",
     "Bidak kebal tidak bisa dimakan atau dijadikan sasaran skill. Kebalnya hilang begitu bidak itu bergerak.",
     "Skill yang membuat rajamu sendiri terkena skak tidak boleh dipakai.",
     "Seri jika: tidak ada langkah sah (stalemate), bidak tidak cukup untuk skakmat, posisi yang sama terulang 3 kali, 50 langkah tanpa makan atau gerak pion, atau disepakati.",
@@ -149,8 +150,8 @@ const id = {
   sqInvincible: ", kebal",
   sqTarget: ", bisa dituju",
   sqLast: ", langkah terakhir",
-  promotionDialog: "Promosi pion",
-  promoteTo: "Pion naik pangkat menjadi...",
+  promotionDialog: "Promosi prajurit",
+  promoteTo: "Prajurit naik pangkat menjadi...",
   oppPromoting: "Lawan sedang memilih promosi...",
   energyMeter: "Energi",
   energyOf: (e: number, max: number) => `${e} dari ${max} energi`,
@@ -229,10 +230,10 @@ const en: Dict = {
     capture: (m) => `${enOf(m.p, m.c)} captures ${enOf(m.p2, m.c2).toLowerCase()}!`,
     enPassant: (m) => `En passant! ${EN_COLOR[m.c!]} pawn captures a pawn!`,
     castle: (m) => `${EN_COLOR[m.c!]} king castles!`,
-    fortress: (m) => `Fortress! ${EN_COLOR[m.c!]} rook is invincible for 2 enemy turns.`,
-    fury: (m) => `Royal Fury! Destroys ${m.n} enemy minor pieces.`,
-    charge: () => "Charge! Pawn advances 2 squares.",
-    blessing: (m) => `Blessing! ${enOf(m.p2, m.c2)} is granted immunity.`,
+    fortress: (m) => `Lembu Sekilan! ${EN_COLOR[m.c!]} rook is invincible for 2 enemy turns.`,
+    fury: (m) => `Amuk! Destroys ${m.n} enemy minor pieces.`,
+    charge: () => "Serbu! Pawn advances 2 squares.",
+    blessing: (m) => `Restu Raja! ${enOf(m.p2, m.c2)} is granted immunity.`,
     destroy: (m) => `${m.s} destroys ${enOf(m.p2, m.c2).toLowerCase()}!`,
     insufficient: () => "DRAW! Not enough material to checkmate.",
     checkmate: (m) => `CHECKMATE! ${EN_COLOR[m.c!]} wins!`,
@@ -291,6 +292,7 @@ const en: Dict = {
   howTo: "How to play",
   howToRules: [
     "All chess rules apply: check, checkmate, castling, en passant, promotion.",
+    "Skill names are Javanese court words: Serbu (charge), Terjang (pounce), Sinar Pusaka (heirloom ray), Lembu Sekilan (a legendary invulnerability spell), Amuk (rampage), Restu Raja (the king's blessing).",
     "Each player starts with 3 energy, gains +1 at the start of their turn, up to 10.",
     "On your turn you make one move or use one skill.",
     "Select a piece, then press the skill button in the panel. After use, that piece's skill goes on cooldown.",

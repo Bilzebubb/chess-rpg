@@ -88,7 +88,7 @@ export const chooseBotAction = (
         : material(res.board, color) - (level === "easy" ? 0 : worstHanging(res.board, color));
     if (res.energyCost) score -= res.energyCost * 0.25; // energi itu sumber daya
     if (action.t === "skill" && board[action.from.row][action.from.col]?.type === "rook") {
-      // Fortress hanya berguna jika benteng sedang terancam
+      // Lembu Sekilan hanya berguna jika benteng sedang terancam
       score += worstHanging(board, color) >= 5 ? 2 : -1;
     }
     if (isKingInCheck(res.board, enemy, res.lastMove)) {

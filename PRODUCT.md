@@ -12,7 +12,7 @@ Friends who speak Indonesian (and, since the English UI, anyone else) and play c
 
 ## Product Purpose
 
-Catur Sakti is standard chess plus RPG-style skills. Each piece type has one active skill, and using it costs energy and starts a cooldown. A player earns 1 energy per turn and gets one skill use per turn. Success means two friends finish a match that feels like chess but has tactical surprises plain chess doesn't have.
+Catur Pusaka is standard chess plus RPG-style skills. Each piece type has one active skill, and using it costs energy and starts a cooldown. A player earns 1 energy per turn and gets one skill use per turn. Success means two friends finish a match that feels like chess but has tactical surprises plain chess doesn't have.
 
 ## Positioning
 
@@ -27,8 +27,8 @@ The skill layer sits on top of the full standard rules: legal-move checking, che
 
 ## Capabilities and Constraints
 
-- Skills (energy cost / cooldown) were rebalanced by the user on 2026-11-29. They change only when the user asks, never as a side effect of design work: Pawn Charge 2/3, Knight Leap Strike 4/5, Bishop Holy Beam 4/5 (max 3 squares), Rook Fortress 4/5, Queen Royal Fury 7/8, King Blessing 3/5. Max energy is 10 and each side starts with 3.
-- Balance rules: skills that destroy pieces (Leap Strike, Holy Beam, Royal Fury) can only hit minor pieces (pawn, knight, bishop). The only buff is `invincible`. An invincible piece can't be captured or targeted by a skill, and it loses its immunity as soon as it moves. Blessing can't target the King.
+- Skills (energy cost / cooldown) were rebalanced by the user on 2026-11-29. They change only when the user asks, never as a side effect of design work: Pawn Serbu 2/3, Knight Terjang 4/5, Bishop Sinar Pusaka 4/5 (max 3 squares), Rook Lembu Sekilan 4/5, Queen Amuk 7/8, King Restu Raja 3/5. Max energy is 10 and each side starts with 3.
+- Balance rules: skills that destroy pieces (Terjang, Sinar Pusaka, Amuk) can only hit minor pieces (pawn, knight, bishop). The only buff is `invincible`. An invincible piece can't be captured or targeted by a skill, and it loses its immunity as soon as it moves. Restu Raja can't target the King.
 - Modes: two players on one device, against a bot (the player picks white, black or random, and Mudah/Normal/Sulit), and online (peer-to-peer WebRTC through PeerJS's free public server, with a 6-character room code; the room creator picks white, black or random, and each online player sees the board from their own side). If the connection drops mid-game, the guest reconnects to the same room automatically for about a minute; clocks pause meanwhile and the host's state wins.
 - Online play must stay free: no paid server, and no server running on the developer's laptop. The app builds to a static site and can be hosted on a free static host.
 - Skills can't destroy a king. A skill that leaves your own king in check isn't allowed.
@@ -36,7 +36,7 @@ The skill layer sits on top of the full standard rules: legal-move checking, che
 
 ## Brand Commitments
 
-- Name: **Catur Sakti** (renamed from "Chess RPG" on 2026-12-12), with "Chess RPG" as the genre subtitle. Technical identifiers (package name, localStorage keys, PeerJS room prefix) keep `chess-rpg`/`skillChess` so saves and online rooms stay compatible.
+- Name: **Catur Pusaka** (renamed from "Chess RPG" on 2026-12-12; briefly "Catur Sakti" the same day). Theme: an Indonesian (Javanese) kingdom; *pusaka* = royal heirloom with supernatural power, with "Chess RPG" as the genre subtitle. Technical identifiers (package name, localStorage keys, PeerJS room prefix) keep `chess-rpg`/`skillChess` so saves and online rooms stay compatible.
 - All on-screen text and the move log exist in **Indonesian and English**. The default follows the browser language (Indonesian browsers get Indonesian, everyone else English), and the player can switch at any time; the choice is remembered. Indonesian stays the primary language.
 
 ## Evidence on Hand
@@ -54,3 +54,7 @@ The skill layer sits on top of the full standard rules: legal-move checking, che
 ## Accessibility & Inclusion
 
 Must play well on mobile and tablet touch screens as well as desktop.
+
+## Naming (2026-12-12)
+
+Skills and Indonesian piece names were renamed to the kingdom theme by the user; costs and cooldowns did not change. Skills: Charge → Serbu, Leap Strike → Terjang, Holy Beam → Sinar Pusaka, Fortress → Lembu Sekilan, Royal Fury → Amuk, Blessing → Restu Raja (same names in both languages). Indonesian piece names: Pion → Prajurit, Gajah → Resi, Ratu → Patih; Raja, Kuda, Benteng unchanged. The English UI keeps standard chess piece names.

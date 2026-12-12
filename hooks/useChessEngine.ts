@@ -325,7 +325,7 @@ export const useChessEngine = () => {
     playSound(res.sound);
     setLastMove(res.lastMove);
     const target = action.t === "move" ? action.to : (action.target ?? null);
-    const pieceMoved = action.t === "move" || board[action.from.row][action.from.col]?.type === "pawn"; // Charge memindah pion
+    const pieceMoved = action.t === "move" || board[action.from.row][action.from.col]?.type === "pawn"; // Serbu memindah pion
     setTrail({ from: action.from, to: target, moved: pieceMoved });
     if (res.energyCost)
       setPlayers((prev) => ({

@@ -39,7 +39,7 @@ export const validateSkillTarget = (
 
   switch (piece.type) {
     case "pawn":
-      // Charge: Maju 2 kotak, tidak boleh ada bidak di tujuan atau menghalangi
+      // Serbu: Maju 2 kotak, tidak boleh ada bidak di tujuan atau menghalangi
       const dir = piece.color === "white" ? -1 : 1;
       return (
         targetPiece === null &&
@@ -49,7 +49,7 @@ export const validateSkillTarget = (
       );
 
     case "knight":
-      // Leap Strike: Target musuh di posisi L
+      // Terjang: Target musuh di posisi L
       return (
         isMinorPiece(targetPiece) &&
         targetPiece!.color !== piece.color &&
@@ -58,7 +58,7 @@ export const validateSkillTarget = (
       );
 
     case "bishop":
-      // Holy Beam: Target musuh di diagonal, harus musuh PERTAMA di jalur
+      // Sinar Pusaka: Target musuh di diagonal, harus musuh PERTAMA di jalur
       return (
         isMinorPiece(targetPiece) &&
         targetPiece!.color !== piece.color &&
@@ -69,7 +69,7 @@ export const validateSkillTarget = (
       );
 
     case "king":
-      // Blessing: Target teman
+      // Restu Raja: Target teman
       return (
         targetPiece !== null &&
         targetPiece.color === piece.color &&

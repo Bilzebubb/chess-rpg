@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { PieceIcon } from "@/components/PieceIcon";
 
 // Gambar pratinjau saat link dibagikan (WhatsApp, Telegram, dll.), dibuat sekali saat build
-export const alt = "Catur Sakti (Chess RPG): catur dengan skill untuk tiap bidak";
+export const alt = "Catur Pusaka (Chess RPG): catur dengan skill untuk tiap bidak";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -34,7 +34,7 @@ export default async function Image() {
             <PieceIcon type="king" color="white" size={120} />
             <PieceIcon type="king" color="black" size={120} />
           </div>
-          <div style={{ fontFamily: "Marcellus", fontSize: 128, color: "#f1e6cf", marginTop: 8 }}>Catur Sakti</div>
+          <div style={{ fontFamily: "Marcellus", fontSize: 128, color: "#f1e6cf", marginTop: 8 }}>Catur Pusaka</div>
           <div style={{ fontFamily: "Figtree", fontSize: 38, color: "#d8c7a8", marginTop: 4 }}>
             Chess RPG · catur penuh, ditambah satu skill untuk tiap bidak.
           </div>
