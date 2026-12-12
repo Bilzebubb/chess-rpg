@@ -1,11 +1,8 @@
-// Tambahkan LastMove pada baris import ini
-import { Piece, Position, PlayerColor, LastMove } from "@/types";
+import { BoardState, Position, PlayerColor, LastMove } from "@/types";
 import { isPathClear } from "./skillValidation";
 
-type BoardState = (Piece | null)[][];
 
 export const checkStandardChessMove = (
-  // Ubah tipe lastMove dari any menjadi LastMove | null
   board: BoardState,
   start: Position,
   end: Position,
@@ -121,7 +118,6 @@ export const checkStandardChessMove = (
   }
 };
 
-// Ubah tipe lastMove dari any menjadi LastMove | null
 export const isSquareUnderAttack = (
   board: BoardState,
   row: number,
@@ -149,7 +145,6 @@ export const isSquareUnderAttack = (
   return false;
 };
 
-// Ubah tipe lastMove dari any menjadi LastMove | null
 export const isKingInCheck = (
   board: BoardState,
   color: PlayerColor,
@@ -169,7 +164,6 @@ export const isKingInCheck = (
   return isSquareUnderAttack(board, kingPos.row, kingPos.col, color, lastMove);
 };
 
-// Ubah tipe lastMove dari any menjadi LastMove | null
 export const getStrictValidMoves = (
   board: BoardState,
   start: Position,

@@ -2,7 +2,7 @@ import { PieceType, SkillDef, PlayerColor } from "@/types";
 
 export const MAX_ENERGY = 10;
 
-export const generateInitialBoard = () => {
+export const getInitialBoard = () => {
   const boardLayout = [
     ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"],
     ["pawn", "pawn", "pawn", "pawn", "pawn", "pawn", "pawn", "pawn"],
@@ -31,9 +31,6 @@ export const generateInitialBoard = () => {
     }),
   );
 };
-
-// Ekspor fungsinya, bukan variabel statisnya
-export const getInitialBoard = () => generateInitialBoard();
 
 export const SKILLS: Record<PieceType, SkillDef> = {
   pawn: {

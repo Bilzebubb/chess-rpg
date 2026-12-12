@@ -193,7 +193,7 @@ export default function Home() {
               validMoves={g.activeSkillMode || viewing ? [] : g.validMoves}
               skillTargets={viewing ? [] : g.skillTargets}
               trail={viewing ? null : g.trail}
-              isCheck={g.isCheck}
+              isCheck={!viewing && g.isCheck}
               turn={g.turn}
               promotionState={g.promotionState}
               canPromote={g.isMyTurn}

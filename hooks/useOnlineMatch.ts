@@ -13,6 +13,7 @@ export type NetMessage =
   | { t: "resign" }
   | { t: "req"; kind: RequestKind } // ajakan yang perlu persetujuan lawan
   | { t: "answer"; kind: RequestKind; ok: boolean }
+  | { t: "flag" } // jam pengirim habis; hanya perangkat pemilik jam yang mengirimnya
   | { t: "ping" };
 
 export type RequestKind = "draw" | "restart" | "undo";
@@ -40,6 +41,7 @@ export const useOnlineMatch = (
   const peerRef = useRef<PeerType | null>(null);
   const connRef = useRef<DataConnection | null>(null);
   const joinRef = useRef<string | null>(null); // kode room yang pernah tersambung (tamu), untuk sambung ulang
+  const guestRef = useRef<string | null>(null); // id peer tamu pertama: hanya dia yang boleh menyambung lagi
   const liveRef = useRef(false); // laga pernah tersambung: gangguan berikutnya ditangani sambung ulang, bukan gagal
   const retryRef = useRef(0);
   const retryTimer = useRef<number | undefined>(undefined);
@@ -55,6 +57,7 @@ export const useOnlineMatch = (
     peerRef.current?.destroy();
     peerRef.current = connRef.current = joinRef.current = null;
     liveRef.current = false;
+    guestRef.current = null;
     setStatus("idle");
     setCode(null);
   }, []);
@@ -103,6 +106,7 @@ export const useOnlineMatch = (
     conn.on("open", () => {
       if (connRef.current !== conn) return conn.close(); // sudah diganti percobaan lain
       liveRef.current = true;
+      if (isHost) guestRef.current ??= conn.peer;
       lastSeen = Date.now();
       retryRef.current = 0;
       if (!isHost) joinRef.current = conn.peer.slice(PREFIX.length);
@@ -154,7 +158,8 @@ export const useOnlineMatch = (
       else if (!connRef.current) wire(peer.connect(PREFIX + joinCode!.toUpperCase(), { reliable: true }), false);
     });
     peer.on("connection", (conn) => {
-      if (connRef.current?.open) return conn.close(); // room sudah penuh
+      // Room penuh, atau peer lain mencoba mengambil kursi tamu yang sedang terputus
+      if (connRef.current?.open || (guestRef.current && conn.peer !== guestRef.current)) return conn.close();
       wire(conn, true);
     });
   };

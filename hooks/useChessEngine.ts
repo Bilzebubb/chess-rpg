@@ -7,16 +7,18 @@ import {
   GameStatus,
   LastMove,
   PromotionState,
+  BoardState,
 } from "@/types";
-import { MAX_ENERGY, getInitialBoard } from "@/lib/constants";
+import { MAX_ENERGY, SKILLS, getInitialBoard } from "@/lib/constants";
 import { validateSkillTarget } from "@/utils/skillValidation";
 import { getStrictValidMoves, isKingInCheck } from "@/utils/chessLogic";
 import {
   Action,
-  BoardState,
   PromotionType,
   applyAction,
   cannotMate,
+  drawByRule,
+  insufficientMaterial,
   positionKey,
   hasAnyLegalMove,
 } from "@/utils/actions";
@@ -52,8 +54,8 @@ const SAVE_KEY = "skillChessSave";
 const MAX_UNDO = 50; // batasi riwayat undo agar save tidak melewati kuota localStorage (~5MB)
 const other = (c: PlayerColor): PlayerColor => (c === "white" ? "black" : "white");
 const freshPlayers = (): Record<PlayerColor, PlayerState> => ({
-  white: { energy: 3, skillUsedThisTurn: false },
-  black: { energy: 3, skillUsedThisTurn: false },
+  white: { energy: 3 },
+  black: { energy: 3 },
 });
 
 export const useChessEngine = () => {
@@ -151,6 +153,7 @@ export const useChessEngine = () => {
         }
         setTimeLimit(p.timeLimit === undefined ? DEFAULT_TIME : p.timeLimit);
         applySnapshot(p);
+        setPromotionState(p.promotionState ?? null); // ditutup saat memilih promosi: lanjutkan pilihannya
         if (p.history) setHistory(p.history);
       } catch {
         initGame(DEFAULT_TIME); // save rusak: mulai baru, jangan crash
@@ -161,11 +164,16 @@ export const useChessEngine = () => {
   }, [initGame]);
 
   // SAVE KE LOCAL STORAGE (game online tidak disimpan)
+  // Jam dibaca lewat ref agar save (bisa ~1 MB) ditulis per aksi, bukan tiap detik; saat dimuat ulang jam kembali ke aksi terakhir.
+  const timersRef = useRef(timers);
+  useEffect(() => {
+    timersRef.current = timers;
+  });
   useEffect(() => {
     if (turnCount > 1 && mode !== "online") {
       const save = {
-        mode, myColor, botLevel, timeLimit, board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers,
-        positions, halfmove, history,
+        mode, myColor, botLevel, timeLimit, board, turn, turnCount, players, logs, lastMove, gameStatus, winner,
+        timers: timersRef.current, positions, halfmove, history, promotionState,
       };
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -178,11 +186,12 @@ export const useChessEngine = () => {
         }
       }
     }
-  }, [mode, myColor, botLevel, timeLimit, board, turn, turnCount, players, logs, lastMove, gameStatus, winner, timers, positions, halfmove, history]);
+  }, [mode, myColor, botLevel, timeLimit, board, turn, turnCount, players, logs, lastMove, gameStatus, winner, positions, halfmove, history, promotionState]);
 
   // SISTEM TIMER
   // Online: jam berjalan di tiap perangkat, disamakan dengan sisa waktu yang dikirim tiap langkah (pesan `clock`).
   const clockPaused = mode === "online" && online.status !== "connected";
+  const sendNet = online.send;
   useEffect(() => {
     // Jam berhenti selama menu terbuka, tanpa jam, atau saat koneksi online terputus
     if (screen !== "game" || gameStatus !== "playing" || promotionState || !timeLimit || clockPaused) return;
@@ -191,6 +200,10 @@ export const useChessEngine = () => {
         const t = prev[turn] - 1;
         if (t <= 0) {
           clearInterval(id);
+          // Online: hanya perangkat pemilik jam yang menyatakan waktu habis lalu memberi tahu lawan ("flag").
+          // Perangkat lawan menjalankan jam ini sedikit lebih awal, jadi ia menunggu agar kedua sisi tidak berbeda hasil.
+          if (mode === "online" && turn !== myColor) return { ...prev, [turn]: 0 };
+          if (mode === "online") sendNet({ t: "flag" });
           setGameStatus("timeout");
           // Lawan tanpa bidak cukup untuk skakmat: waktu habis berakhir seri
           setWinner(cannotMate(board, other(turn)) ? null : other(turn));
@@ -204,7 +217,7 @@ export const useChessEngine = () => {
       });
     }, 1000);
     return () => clearInterval(id);
-  }, [screen, turn, gameStatus, promotionState, timeLimit, clockPaused, board, playSound]);
+  }, [screen, turn, gameStatus, promotionState, timeLimit, clockPaused, board, mode, myColor, sendNet, playSound]);
 
   const addLog = (message: LogMsg) =>
     setLogs((prev) => [{ id: Math.random().toString(), message, turn: turnCount }, ...prev]);
@@ -251,14 +264,6 @@ export const useChessEngine = () => {
     addLog(message);
   };
 
-  const checkInsufficientMaterial = (b: BoardState) => {
-    const pieces = b.flat().filter((p) => p !== null);
-    return (
-      pieces.length === 2 ||
-      (pieces.length === 3 && pieces.some((p) => p!.type === "knight" || p!.type === "bishop"))
-    );
-  };
-
   /** `irreversible` = makan atau gerak pion (mengulang hitungan seri); `cost` = energi yang baru dipakai pelangkah. */
   const endTurn = (newBoard: BoardState, newLastMove: LastMove | null, irreversible: boolean, cost = 0) => {
     const nextTurn = other(turn);
@@ -276,7 +281,7 @@ export const useChessEngine = () => {
     clearSelection();
     setPlayers((prev) => ({
       ...prev,
-      [nextTurn]: { energy: Math.min(MAX_ENERGY, prev[nextTurn].energy + 1), skillUsedThisTurn: false },
+      [nextTurn]: { energy: Math.min(MAX_ENERGY, prev[nextTurn].energy + 1) },
     }));
     const energy = {
       [turn]: players[turn].energy - cost,
@@ -288,20 +293,18 @@ export const useChessEngine = () => {
     setPositions(newPositions);
     setHalfmove(newHalfmove);
 
-    if (checkInsufficientMaterial(updatedBoard))
+    if (insufficientMaterial(updatedBoard))
       return endGame("draw", null, { k: "insufficient" });
 
     const nextIsCheck = isKingInCheck(updatedBoard, nextTurn, newLastMove);
+    const ruleDraw = drawByRule(newPositions, newHalfmove);
     if (!hasAnyLegalMove(updatedBoard, nextTurn, newLastMove)) {
       if (nextIsCheck) {
         endGame("checkmate", turn, { k: "checkmate", c: turn });
         playSound("gong");
       } else endGame("stalemate", null, { k: "stalemate" });
-    } else if (newPositions.filter((k) => k === key).length >= 3) {
-      endGame("draw", null, { k: "repetition" });
-      playSound("gong");
-    } else if (newHalfmove >= 100) {
-      endGame("draw", null, { k: "fifty" });
+    } else if (ruleDraw) {
+      endGame("draw", null, { k: ruleDraw });
       playSound("gong");
     } else if (nextIsCheck) {
       addLog({ k: "check", c: nextTurn });
@@ -330,7 +333,7 @@ export const useChessEngine = () => {
     if (res.energyCost)
       setPlayers((prev) => ({
         ...prev,
-        [turn]: { energy: prev[turn].energy - res.energyCost, skillUsedThisTurn: true },
+        [turn]: { energy: prev[turn].energy - res.energyCost },
       }));
     if (res.promotion) {
       setBoard(res.board);
@@ -338,9 +341,7 @@ export const useChessEngine = () => {
       setPromotionState({ ...res.promotion, color: turn });
       return true;
     }
-    const count = (b: BoardState) => b.flat().filter(Boolean).length;
-    const irreversible = board[action.from.row][action.from.col]?.type === "pawn" || count(res.board) < count(board);
-    endTurn(res.board, res.lastMove, irreversible, res.energyCost);
+    endTurn(res.board, res.lastMove, res.irreversible, res.energyCost);
     return true;
   };
 
@@ -432,6 +433,14 @@ export const useChessEngine = () => {
         if (perform(m, true) && typeof clock === "number") setTimers((prev) => ({ ...prev, [turn]: clock }));
       }
       else if (m.t === "promo") resolvePromotion(m.type, true);
+      else if (m.t === "flag" && gameStatus === "playing") {
+        // Jam lawan habis menurut perangkatnya sendiri
+        clearSelection();
+        setTimers((prev) => ({ ...prev, [other(myColor)]: 0 }));
+        setGameStatus("timeout");
+        setWinner(cannotMate(board, myColor) ? null : myColor);
+        playSound("gong");
+      }
       else if (m.t === "resign") resignGame(true);
       else if (m.t === "req") {
         // Ajakan bertabrakan atau tidak sah: tolak otomatis
@@ -537,7 +546,7 @@ export const useChessEngine = () => {
   const activateSkill = () => {
     if (!selectedPos || !isMyTurn) return;
     const piece = board[selectedPos.row][selectedPos.col]!;
-    if (piece.type === "rook" || piece.type === "queen") perform({ t: "skill", from: selectedPos });
+    if (SKILLS[piece.type].targetType === "instant") perform({ t: "skill", from: selectedPos });
     else setActiveSkillMode(true);
   };
 

@@ -1,11 +1,9 @@
-import { Piece, Position } from "@/types";
-
-type BoardState = (Piece | null)[][];
+import { BoardState, Piece, Position } from "@/types";
 
 // Skill penghancur hanya bisa mengenai bidak kecil, agar tidak ada skill yang menghapus benteng/ratu tanpa risiko
 export const isMinorPiece = (p: Piece | null) =>
   !!p && (p.type === "pawn" || p.type === "knight" || p.type === "bishop");
-const isInvincible = (p: Piece | null) =>
+export const isInvincible = (p: Piece | null) =>
   !!p?.buffs.some((b) => b.type === "invincible");
 
 export const isPathClear = (

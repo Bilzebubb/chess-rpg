@@ -1,6 +1,7 @@
-import { PlayerColor, LastMove, PieceType, Position } from "@/types";
+import { BoardState, PlayerColor, LastMove, PieceType, Position } from "@/types";
 import { SKILLS, MAX_ENERGY } from "@/lib/constants";
-import { Action, BoardState, applyAction, hasAnyLegalMove, isInvincible } from "./actions";
+import { Action, applyAction, hasAnyLegalMove } from "./actions";
+import { isInvincible } from "./skillValidation";
 import { getStrictValidMoves, checkStandardChessMove, isKingInCheck, isSquareUnderAttack } from "./chessLogic";
 
 const VALUE: Record<PieceType, number> = { pawn: 1, knight: 3, bishop: 3, rook: 5, queen: 9, king: 0 };

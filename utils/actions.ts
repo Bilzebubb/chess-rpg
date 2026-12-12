@@ -1,10 +1,9 @@
-import { Piece, Position, PlayerColor, LastMove } from "@/types";
+import { BoardState, Piece, Position, PlayerColor, LastMove } from "@/types";
 import { SKILLS } from "@/lib/constants";
-import { isMinorPiece, validateSkillTarget } from "./skillValidation";
+import { isInvincible, isMinorPiece, validateSkillTarget } from "./skillValidation";
 import { getStrictValidMoves, isKingInCheck } from "./chessLogic";
 import type { LogMsg } from "@/lib/i18n";
 
-export type BoardState = (Piece | null)[][];
 export type SoundType = "move" | "capture" | "skill" | "error" | "buff" | "check" | "gong";
 export type PromotionType = "queen" | "rook" | "bishop" | "knight";
 
@@ -19,14 +18,13 @@ export interface ActionResult {
   lastMove: LastMove | null;
   energyCost: number;
   promotion: Position | null; // pion menunggu pilihan promosi
+  irreversible: boolean; // makan atau gerak pion: posisi sebelumnya tidak bisa terulang (hitungan seri mulai lagi)
 }
 
 // Durasi dihitung termasuk turn sendiri (buff berkurang di akhir turn pemiliknya)
 const FORTRESS_DURATION = 3; // kebal 2 turn lawan
 const BLESSING_DURATION = 2; // kebal 1 turn lawan
 
-export const isInvincible = (p: Piece | null) =>
-  !!p?.buffs.some((b) => b.type === "invincible");
 
 
 const promote = (board: BoardState, pos: Position, promo?: PromotionType) => {
@@ -95,6 +93,7 @@ export const applyAction = (
       lastMove: { piece: attacker, start: from, end: to },
       energyCost: 0,
       promotion: promote(newBoard, to, action.promo),
+      irreversible: attacker.type === "pawn" || !!target,
     };
   }
 
@@ -156,7 +155,8 @@ export const applyAction = (
 
   // Skill tidak boleh membiarkan Raja sendiri dalam skak
   if (isKingInCheck(newBoard, turn, null)) return null;
-  return { board: newBoard, logs, sound, lastMove: null, energyCost: skill.cost, promotion };
+  const irreversible = attacker.type === "pawn" || newBoard.flat().filter(Boolean).length < board.flat().filter(Boolean).length;
+  return { board: newBoard, logs, sound, lastMove: null, energyCost: skill.cost, promotion, irreversible };
 };
 
 export const hasAnyLegalMove = (
@@ -204,4 +204,15 @@ export const positionKey = (
       ? `${lastMove.end.row}${lastMove.end.col}`
       : "";
   return `${cells}|${turn}|${energy.white},${energy.black}|${ep}`;
+};
+
+// Bidak tidak cukup untuk skakmat di kedua pihak (K vs K, K vs K + kuda/gajah)
+export const insufficientMaterial = (board: BoardState) =>
+  board.flat().filter(Boolean).length <= 3 && cannotMate(board, "white") && cannotMate(board, "black");
+
+/** Seri karena aturan: posisi terakhir sudah 3 kali muncul, atau 100 aksi tanpa makan/gerak pion. */
+export const drawByRule = (positions: string[], halfmove: number): "repetition" | "fifty" | null => {
+  const key = positions[positions.length - 1];
+  if (positions.filter((k) => k === key).length >= 3) return "repetition";
+  return halfmove >= 100 ? "fifty" : null;
 };

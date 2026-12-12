@@ -1,7 +1,7 @@
 // Self-check aturan inti. Jalankan: npx tsx scripts/selfcheck.ts
 import assert from "node:assert/strict";
-import { Piece, PieceType, PlayerColor } from "@/types";
-import { applyAction, BoardState, cannotMate, positionKey } from "@/utils/actions";
+import { BoardState, Piece, PieceType, PlayerColor } from "@/types";
+import { applyAction, cannotMate, drawByRule, insufficientMaterial, positionKey } from "@/utils/actions";
 import { getStrictValidMoves } from "@/utils/chessLogic";
 import { chooseBotAction } from "@/utils/bot";
 import { getInitialBoard } from "@/lib/constants";
@@ -134,6 +134,37 @@ const pc = (type: PieceType, color: PlayerColor, extra: Partial<Piece> = {}): Pi
   const t = Date.now();
   assert.ok(chooseBotAction(getInitialBoard() as BoardState, "black", 10, null, "hard", 10));
   console.log(`bot Sulit dari posisi awal: ${Date.now() - t} ms`);
+}
+
+// 12. Seri karena aturan: pengulangan 3 kali dan 50 langkah
+assert.equal(drawByRule(["a", "b", "a", "b", "a"], 4), "repetition");
+assert.equal(drawByRule(["a", "b", "a", "b"], 3), null);
+assert.equal(drawByRule(["a"], 100), "fifty");
+assert.equal(drawByRule(["a"], 99), null);
+
+// 13. Hitungan seri mulai lagi hanya saat makan (termasuk lewat skill) atau gerak pion
+{
+  const b = empty();
+  b[7][0] = pc("king", "white");
+  b[0][7] = pc("king", "black");
+  b[4][4] = pc("knight", "white");
+  b[6][1] = pc("pawn", "white");
+  b[2][5] = pc("pawn", "black");
+  assert.equal(applyAction(b, { t: "move", from: { row: 4, col: 4 }, to: { row: 5, col: 6 } }, "white", 0, null)!.irreversible, false);
+  assert.equal(applyAction(b, { t: "move", from: { row: 6, col: 1 }, to: { row: 5, col: 1 } }, "white", 0, null)!.irreversible, true);
+  assert.equal(applyAction(b, { t: "move", from: { row: 4, col: 4 }, to: { row: 2, col: 5 } }, "white", 0, null)!.irreversible, true);
+  assert.equal(applyAction(b, { t: "skill", from: { row: 4, col: 4 }, target: { row: 2, col: 5 } }, "white", 10, null)!.irreversible, true);
+}
+
+// 14. Bidak tidak cukup: K vs K + kuda seri, K vs K + benteng tidak
+{
+  const b = empty();
+  b[7][0] = pc("king", "white");
+  b[0][7] = pc("king", "black");
+  b[3][3] = pc("knight", "black");
+  assert.ok(insufficientMaterial(b));
+  b[3][3] = pc("rook", "black");
+  assert.ok(!insufficientMaterial(b));
 }
 
 // 11. Semua catatan laga punya teks di kedua bahasa

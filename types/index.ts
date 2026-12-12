@@ -46,7 +46,6 @@ export interface Position {
 
 export interface PlayerState {
   energy: number;
-  skillUsedThisTurn: boolean;
 }
 
 export interface LogEntry {
@@ -54,6 +53,8 @@ export interface LogEntry {
   message: string | LogMsg; // teks biasa hanya dari save lama
   turn: number;
 }
+
+export type BoardState = (Piece | null)[][];
 
 export interface LastMove {
   piece: Piece;
